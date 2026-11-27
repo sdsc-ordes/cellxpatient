@@ -88,8 +88,9 @@ expression.
 #### Custom
 
 Optional. Its content is merged as is into the top level of the generated
-config. `clxpt serve` reads `app.height` from it as the height of the page (1200
-pixels by default).
+config. By default, `clxpt serve` fits the page to the browser window. Setting
+`app.height` gives the page a fixed height in pixels instead; a page taller than
+the window then scrolls.
 
 ### Example: spatial view
 
