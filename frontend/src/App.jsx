@@ -4,11 +4,9 @@ import "./App.css"
 import { refreshSampleSetsFunction } from "./plugins/sampleSetsRefresh.js"
 import { sampleGroupBuilderPlugin } from "./plugins/sampleGroupBuilder.jsx"
 
-
 // Module-level constants, so Vitessce receives stable references.
-const pluginViewTypes = [ sampleGroupBuilderPlugin ]
-const pluginAsyncFunctions = [ refreshSampleSetsFunction ]
-
+const pluginViewTypes = [sampleGroupBuilderPlugin]
+const pluginAsyncFunctions = [refreshSampleSetsFunction]
 
 function resolveDataUrls(config) {
   const resolvedConfig = structuredClone(config)
@@ -23,7 +21,6 @@ function resolveDataUrls(config) {
 
   return resolvedConfig
 }
-
 
 export default function App() {
   const [config, setConfig] = useState(null)
@@ -59,8 +56,7 @@ export default function App() {
     let observer
 
     const frame = requestAnimationFrame(() => {
-      const grid =
-        wrapperRef.current?.querySelector(".react-grid-layout")
+      const grid = wrapperRef.current?.querySelector(".react-grid-layout")
 
       if (!grid) return
 
