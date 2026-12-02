@@ -54,7 +54,7 @@
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     # Nixpkgs (stable NixOS branch)
-    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
 
     # Format the repo with nix-treefmt.
     treefmt-nix = {
@@ -65,7 +65,7 @@
     # The devenv module to create good development shells.
     # The `nixpkgs-devenv` must aligned with the pinned version.
     devenv = {
-      url = "github:cachix/devenv?ref=v1.11.1";
+      url = "github:cachix/devenv?ref=v2.4.0";
       inputs.nixpkgs.follows = "nixpkgs-devenv";
     };
 
