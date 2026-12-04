@@ -6,6 +6,8 @@
   settings.global.excludes = [
     "external/*"
     # Data and generated files: not source code, and too large for prettier.
+    # `**/data/**` misses top-level data/, as it needs folder before data/
+    "data/**"
     "**/data/**"
     "**/*.zarr/**"
     "**/package-lock.json"
