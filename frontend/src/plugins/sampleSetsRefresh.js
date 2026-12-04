@@ -1,4 +1,5 @@
-import { DataType, PluginAsyncFunction } from "vitessce"
+import { PluginAsyncFunction } from "@vitessce/all"
+import { DataType } from "@vitessce/constants"
 
 export const REFRESH_SAMPLE_SETS = "refreshSampleSets"
 

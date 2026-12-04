@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 
-import { CoordinationType, DataType, PluginViewType } from "vitessce"
+import { PluginViewType } from "@vitessce/all"
+import { CoordinationType, DataType } from "@vitessce/constants"
 
 import {
   TitleInfo,
