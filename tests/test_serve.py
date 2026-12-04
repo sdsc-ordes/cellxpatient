@@ -105,7 +105,7 @@ def test_samples_endpoint_without_groups(group_builder_config, frontend_dir):
 
     assert response.status_code == status.HTTP_200_OK
     table = pd.read_csv(io.StringIO(response.text))
-    assert table[serve.CUSTOM_COLUMN].unique() == [serve.OTHER_LABEL]
+    assert table[serve.CUSTOM_COLUMN].tolist() == [serve.OTHER_LABEL] * 2
 
 
 def test_samples_endpoint_with_groups(group_builder_config, frontend_dir):
