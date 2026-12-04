@@ -3,6 +3,7 @@ from typing import Any, cast
 
 import anndata as ad
 import pandas as pd
+import zarr
 from vitessce import (
     AnnDataWrapper,
     SpatialDataWrapper,
@@ -37,6 +38,10 @@ SPATIALDATA_DEFAULTS = {
 SAMPLE_ID_DEFAULT = "sample"
 
 
+class DatasetError(ValueError):
+    """The data on disk doesn't match what the template asks for."""
+
+
 def get_valid_dataset_path(
     options: dict[str, Any],
 ) -> Path:
@@ -47,6 +52,26 @@ def get_valid_dataset_path(
     if not dataset_path.exists():
         raise ValueError(f"Dataset path {dataset_path} does not exist")
     return dataset_path
+
+
+def check_data_path_consistency(
+    zarr_path: Path,
+    data_paths: list[str]
+) -> None:
+
+    root = zarr.open_group(zarr_path, mode="r")
+
+    # Report on all missing or wrong paths at once
+    missing = []
+    for path in data_paths:
+        try:
+            root[path]
+        except KeyError:
+            missing.append(path)
+    if missing:
+        raise DatasetError(
+            f"Referenced data paths in template not found in {zarr_path.name}: {','.join(missing)}"
+        )
 
 
 def get_dataset_data(
@@ -135,6 +160,20 @@ def add_anndata_dataset(
     options = get_dataset_data(dataset.get("data", {}), ANNDATA_DEFAULTS)
     adata_path = get_valid_dataset_path(dataset)
 
+    data_paths = []
+    for path_name in options:
+        if "path" in path_name:
+            if isinstance(options[path_name], str):
+                data_paths.append(options[path_name])
+            else:
+                data_paths.append(*options[path_name])
+
+    comparison = dataset.get("sample_comparison", {})
+    if comparison:
+        sample_col = comparison.get("sample_id_col", SAMPLE_ID_DEFAULT)
+        data_paths += [f"obs/{c}" for c in [sample_col, *comparison.get("sample_grouping_cols", [])]]
+    check_data_path_consistency(adata_path, data_paths)
+
     # Add datasets to the widget (dataset = container for file per data type)
     vit_dataset = vc.add_dataset(
         name=dataset_name)
@@ -147,10 +186,9 @@ def add_anndata_dataset(
         )
     )
 
-    comparison_metadata = dataset.get("sample_comparison", {})
-    if comparison_metadata:
+    if comparison:
         comparison_files = prepare_comparison_metadata(
-            adata_path, comparison_metadata)
+            adata_path, comparison)
         for file_info in comparison_files:
             _ = vit_dataset.add_file(
                 file_type=file_info["file_type"],
