@@ -232,7 +232,11 @@
       "x": 0,
       "y": 6,
       "w": 2,
-      "h": 2
+      "h": 2,
+      "props": {
+        "enableMultiSelect": true,
+        "requireShiftForMultiSelect": false
+      }
     },
     {
       "component": "heatmap",

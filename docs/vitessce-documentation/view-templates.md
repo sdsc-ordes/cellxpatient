@@ -40,7 +40,10 @@ Views are keyed by view type (`scatterplot`, `spatial`, `heatmap`, `violin`,
 [build.py](../../src/cellxpatient/build.py)). Each dataset listed under a view
 gets its own copy of that view, so a template has at most one view of each type
 per dataset. The scatterplot always shows the embedding named `UMAP`. Optional
-`props` are passed to the view as they are.
+`props` are passed to the view as they are. The gene list (`feature_list`) gets
+`enableMultiSelect: true` and `requireShiftForMultiSelect: false` by default, so
+a plain click adds or removes a gene; a template can set either prop to override
+it.
 
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
