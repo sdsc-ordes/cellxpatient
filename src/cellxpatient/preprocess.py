@@ -73,7 +73,7 @@ def check_paths(
 
 
 def make_sparse_matrix(adata: ad.AnnData) -> None:
-    if not (issparse(adata.X) and adata.X.format == "csc"):  # pyright: ignore[reportAttributeAccessIssue]
+    if not (issparse(adata.X) and adata.X.format == "csc"):
         adata.X = csc_matrix(adata.X)
 
 
@@ -150,12 +150,12 @@ def prepare_subset(
         )
     subset_adata = adata[mask].copy()
 
-    make_sparse_matrix(subset_adata)  # pyright: ignore[reportArgumentType]
+    make_sparse_matrix(subset_adata)
 
     if output_path.exists() and options.get("overwrite", False):
-        write_with_backup(output_path, subset_adata.write_zarr)  # pyright: ignore[reportAttributeAccessIssue]
+        write_with_backup(output_path, subset_adata.write_zarr)
     else:
-        subset_adata.write_zarr(  # pyright: ignore[reportAttributeAccessIssue]
+        subset_adata.write_zarr(
             store=output_path
         )
 
@@ -222,6 +222,8 @@ def lazily_load_morpho_focus(
 
     image_models_kwargs = {}
     image_models_kwargs["c_coords"] = channel_names
+    channel_dims = ('y', 'x')
+    image_dims = ('c', *channel_dims)
 
     # Align chunksize to that of the OME TIFF images
     with TiffFile(channel_paths[0]) as tif:
@@ -237,16 +239,19 @@ def lazily_load_morpho_focus(
     dask_channels = []
     for channel_path in channel_paths:
         root = zarr.open(imread(channel_path, return_as="zarr"))
-        dask_channels.append(da.from_zarr(root["0"]))
-
+        channel = da.from_zarr(root["0"])
+        if channel.ndim != (len(channel_dims)):
+            raise ValueError(
+                "Expected a 2D (y, x) morphology focus image, got shape " +
+                f"{channel.shape} in {channel_path.name}"
+            )
+        dask_channels.append(channel)
     dask_image = da.stack(dask_channels, axis=0)
-    if dask_image.ndim == 2:
-        dask_image = da.expand_dims(dask_image, axis=0)
 
     return Image2DModel.parse(
         dask_image,
         transformations={"global": Identity()},
-        dims=("c", "y", "x"),
+        dims=image_dims,
         rgb=None,
         **image_models_kwargs,
     )

@@ -16,6 +16,11 @@ This sets up the git hooks and links the shared configuration files, such as the
 formatter configuration, to the project root. See `tools/scripts/setup.sh` for
 details.
 
+### Testing
+
+`just test` runs the test suite with pytest. There is no need for Nix
+configuration.
+
 ### Formatting
 
 `just format` formats the project. With Nix, it runs treefmt with all configured
@@ -56,7 +61,7 @@ tool is required. They are enabled by `just setup`.
 
 Currently there are two main suites executed by hooks:
 
-- formatting: Formats the staged files (pre-commit)
+- Formatting: Formats the staged files (pre-commit)
 - Frontend (re-)build: Rebuild `frontend/dist` if the committed frontend changed
   (post-commit/post-merge/post-checkout)
 

@@ -30,6 +30,11 @@ format *args:
     "{{root_dir}}/tools/scripts/setup-config-files.sh"
     "{{root_dir}}/tools/scripts/format.sh" "$@"
 
+# Run tests.
+[group('general')]
+test *args:
+    pytest "$@"
+
 # Enter the default Nix development shell and execute the *args.
 [group('nix')]
 develop *args:

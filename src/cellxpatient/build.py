@@ -227,7 +227,7 @@ def add_coordination_space(
     # (required by spatial and layer controller views)
     if "per_layer" in coordination_space:
         for dataset in datasets:
-            dataset_uid : str = vitessce_datasets[dataset].get_uid()                  # pyright: ignore[reportAssignmentType]
+            dataset_uid : str = vitessce_datasets[dataset].get_uid()
 
             for layer_name, layer_data in coordination_space["per_layer"].items():
                 view_to_link_names = layer_data["views"]

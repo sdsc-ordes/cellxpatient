@@ -12,18 +12,17 @@ version = "0.0.1"
 
 dependencies = [
     "pydantic>=2.10.6",
-    "pytest>=8.4.2",
     "vitessce",
     "spatialdata-io",
     "spatialdata>=0.8.0",
-    "fastapi"
+    "fastapi",
+    "uvicorn"
 ]
 [dependency-groups]
 dev = [
-    "notebook>=7.3.2",
-    "jupyterlab",
-    "easy_vitessce",
-    "ruff"
+    "ruff",
+    "httpx2",
+    "pytest>=8.4.2",
 ]
 
 [project.scripts]
@@ -32,6 +31,12 @@ clxpt = "cellxpatient.cli:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore:Extra installs are necessary to use widgets:UserWarning",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cellxpatient"]

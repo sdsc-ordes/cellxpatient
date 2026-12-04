@@ -1,8 +1,8 @@
 from pathlib import Path
 from typing import Any, cast
-import pandas as pd
-import anndata as ad
 
+import anndata as ad
+import pandas as pd
 from vitessce import (
     AnnDataWrapper,
     SpatialDataWrapper,
@@ -152,13 +152,12 @@ def add_anndata_dataset(
         comparison_files = prepare_comparison_metadata(
             adata_path, comparison_metadata)
         for file_info in comparison_files:
-            _ = vit_dataset.add_file(                      # pyright: ignore[reportUnknownMemberType]
+            _ = vit_dataset.add_file(
                 file_type=file_info["file_type"],
                 url=file_info["url"],
                 options=file_info["options"],
                 coordination_values=file_info["coordination_values"]
             )
-
     return {dataset_name: vit_dataset}
 
 
@@ -173,10 +172,10 @@ def add_spatial_dataset(
     obs_seg_paths = options.pop("obs_seg_paths")
 
     # Add datasets to the widget (dataset = container for file per data type)
-    vitessce_dataset = vc.add_dataset(                        # pyright: ignore[reportUnknownMemberType]
+    vitessce_dataset = vc.add_dataset(
         name=dataset_name)
 
-    _ = vitessce_dataset.add_object(                          # pyright: ignore[reportUnknownMemberType]
+    _ = vitessce_dataset.add_object(
         SpatialDataWrapper(
             sdata_path=str(spatialzarr_path.relative_to(DATA_DIR)),
             **options,
@@ -196,7 +195,7 @@ def add_spatial_dataset(
             seg_type = "nucleus"
         else:
             seg_type = "cell"
-        _ = vitessce_dataset.add_file(                          # pyright: ignore[reportUnknownMemberType]
+        _ = vitessce_dataset.add_file(
             file_type = "shapes.spatialdata.zarr",
             url=url,
             coordination_values={
@@ -237,5 +236,4 @@ def prepare_datasets(
         if dataset["type"] == "spatialdata_zarr":
             vit_dataset = add_spatial_dataset(vc, dataset_name, dataset)
             vitessce_datasets.update(vit_dataset)
-
     return vitessce_datasets
