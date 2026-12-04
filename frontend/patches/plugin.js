@@ -8,25 +8,35 @@
  * (docs/vitessce-documentation/vitessce-patches.md lists patches and upgrade
  * steps).
  *
+ * Patch can call functions of helpers.js: names listed in its `imports` are
+ * imported into each file it changes, so replacement stays short.
+ *
  * Vite plugins do not run on dependencies that dev server pre-bundles with
  * esbuild, so same patches are applied there through esbuild plugin. Relies
  * on optimizeDeps.esbuildOptions (Vite 7): recheck if Vite changes optimiser.
  */
 
 import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { readFile } from "node:fs/promises"
+import { fileURLToPath } from "node:url"
 import { PATCHES } from "./patches.js"
 
 const TARGET = /[\\/]node_modules[\\/]vitessce[\\/]dist[\\/][^\\/]+\.js$/
 
-// Changes with patch list, so dev server re-bundles dependencies on edit
+const HELPERS = fileURLToPath(new URL("./helpers.js", import.meta.url))
+
+// Changes with patch list and helpers, so dev server re-bundles dependencies
+// after restart
 const PATCHES_HASH = createHash("sha256")
   .update(JSON.stringify(PATCHES))
+  .update(readFileSync(HELPERS))
   .digest("hex")
   .slice(0, 8)
 
 /**
- * Apply every patch whose snippet occurs in one Vitessce file.
+ * Apply every patch whose snippet occurs in one Vitessce file, importing
+ * helpers those patches call.
  *
  * Parameters:
  * -----------
@@ -42,6 +52,7 @@ const PATCHES_HASH = createHash("sha256")
  */
 function applyPatches(code, applied) {
   let patched = code
+  const imports = new Set()
   for (const patch of PATCHES) {
     const count = patched.split(patch.find).length - 1
     if (count === 0) continue
@@ -50,8 +61,12 @@ function applyPatches(code, applied) {
     }
     patched = patched.replace(patch.find, () => patch.replace)
     applied.add(patch.name)
+    for (const name of patch.imports ?? []) imports.add(name)
   }
-  return patched === code ? null : patched
+  if (patched === code) return null
+  if (!imports.size) return patched
+  const names = [...imports].join(", ")
+  return `import { ${names} } from ${JSON.stringify(HELPERS)};\n${patched}`
 }
 
 /**

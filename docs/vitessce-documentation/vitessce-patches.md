@@ -24,6 +24,13 @@ The `vitessce` package is minified, so snippets hold short names (for example
 list below therefore gives a readable string to search for, which leads back to
 the code after an upgrade.
 
+A patch that needs more than a few words of code calls a function from
+[helpers.js](../../frontend/patches/helpers.js) instead: the patch lists the
+function names in `imports`, and the plugin imports them into each file the
+patch changes. Helper names start with `clxpt` (`Clxpt` for components), because
+they share that file's scope with Vitessce's own names. The dev server bundles
+the helpers with Vitessce, so restart it after editing `helpers.js`.
+
 The build stops with an error when a snippet matches more than once
 (`Vitessce patch '<name>' matches more than once`) or matches nowhere
 (`Vitessce patches not applied: <names>`), so an upgrade cannot silently drop a
