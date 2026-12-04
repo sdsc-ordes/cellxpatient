@@ -222,8 +222,8 @@ There are three different groups of commands:
 - [Tool comparison](docs/tool_evaluation):  
   list of candidate tools and detailed comparison of top candidates.
 - [Vitessce Documentation](docs/vitessce_documentation):  
-  template structure, example views, sample-level comparison and notes on
-  Vitessce.
+  template structure, example views, sample-level comparison, build patches of
+  Vitessce and notes on Vitessce.
 
 ## Development
 

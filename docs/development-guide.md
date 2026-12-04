@@ -44,6 +44,10 @@ just clxpt-dev <command> <args>
 This is relevant only for commands that deploy the React app (e.g. `serve` and
 `build` without the `--build-only` option`)
 
+The build patches Vitessce's own code, in both modes; see
+[Vitessce build patches](vitessce_documentation/vitessce_patches.md) before
+upgrading Vitessce or adding a patch.
+
 Additionally, to ensure that running the CLI always uses a matching frontend
 version, there are git hooks to automatically rebuild `frontend/dist` to match
 the latest commit of the currently checked-out branch. See the

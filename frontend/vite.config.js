@@ -1,9 +1,13 @@
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import { patchVitessce, patchVitessceDeps } from "./patches/plugin.js"
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), patchVitessce()],
+  optimizeDeps: {
+    esbuildOptions: { plugins: [patchVitessceDeps()] },
+  },
   server: {
     proxy: {
       "/api": {
