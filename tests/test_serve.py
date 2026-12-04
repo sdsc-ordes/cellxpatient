@@ -69,8 +69,19 @@ def test_serve_minimal_config(data_dir, frontend_dir):
     client = TestClient(app)
     response = client.get("/api/config")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["height"] == serve.DEFAULT_HEIGHT
+    assert response.json()["height"] is None
     assert response.json()["config"] == minimal_config
+
+
+def test_serve_config_with_app_height(data_dir, frontend_dir):
+    """Test that app.height from config is sent as page height."""
+    app_height = 1600
+    config = minimal_test_config()
+    config["app"] = {"height": app_height}
+    client = TestClient(serve.create_app(config))
+    response = client.get("/api/config")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["height"] == app_height
 
 
 def test_serve_config_with_group_builder_with_sample_csv(group_builder_config, frontend_dir):
