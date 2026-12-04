@@ -222,7 +222,8 @@ def lazily_load_morpho_focus(
 
     image_models_kwargs = {}
     image_models_kwargs["c_coords"] = channel_names
-    image_dims = ('c', 'y', 'x')
+    channel_dims = ('y', 'x')
+    image_dims = ('c', *channel_dims)
 
     # Align chunksize to that of the OME TIFF images
     with TiffFile(channel_paths[0]) as tif:
@@ -239,7 +240,7 @@ def lazily_load_morpho_focus(
     for channel_path in channel_paths:
         root = zarr.open(imread(channel_path, return_as="zarr"))
         channel = da.from_zarr(root["0"])
-        if channel.ndim != (len(image_dims)-1):
+        if channel.ndim != (len(channel_dims)):
             raise ValueError(
                 "Expected a 2D (y, x) morphology focus image, got shape " +
                 f"{channel.shape} in {channel_path.name}"
