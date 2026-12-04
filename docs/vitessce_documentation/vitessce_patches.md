@@ -45,3 +45,10 @@ patch.
 
 Each entry gives what the patch changes and why, whether it fixes a bug or adds
 a feature, and a readable string to search for after an upgrade.
+
+#### Display
+
+- **dot plot height** (bug fix): the dot plot grows taller with each selected
+  gene (20 pixels per gene) and its view scrolls, so circles no longer overlap
+  when many genes are selected. Applies when genes are rows, Vitessce's default
+  (`transpose: true`). Search for `autoMarginForSampleSet - 50`.

@@ -7,4 +7,16 @@
  * docs/vitessce_documentation/vitessce_patches.md.
  */
 
-export const PATCHES = []
+// Height of one gene row in dot plot, in pixels
+const DOT_PLOT_ROW_HEIGHT = 20
+
+export const PATCHES = [
+  {
+    // Grow plot with gene count so circles do not overlap
+    name: "dot plot height",
+    find: "autoMarginForSampleSet - 50, 10, Infinity)",
+    replace:
+      "autoMarginForSampleSet - 50, Math.max(10, new Set(rawData.map((d) => d.featureKey + d.feature)).size * " +
+      `${DOT_PLOT_ROW_HEIGHT}), Infinity)`,
+  },
+]
