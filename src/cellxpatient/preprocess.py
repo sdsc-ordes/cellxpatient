@@ -238,11 +238,14 @@ def lazily_load_morpho_focus(
     dask_channels = []
     for channel_path in channel_paths:
         root = zarr.open(imread(channel_path, return_as="zarr"))
-        dask_channels.append(da.from_zarr(root["0"]))
-
+        channel = da.from_zarr(root["0"])
+        if channel.ndim != (len(image_dims)-1):
+            raise ValueError(
+                "Expected a 2D (y, x) morphology focus image, got shape " +
+                f"{channel.shape} in {channel_path.name}"
+            )
+        dask_channels.append(channel)
     dask_image = da.stack(dask_channels, axis=0)
-    if dask_image.ndim != len(image_dims):
-        dask_image = da.expand_dims(dask_image, axis=0)
 
     return Image2DModel.parse(
         dask_image,
