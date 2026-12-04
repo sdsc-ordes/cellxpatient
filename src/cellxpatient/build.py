@@ -58,6 +58,7 @@ def save_config(
     config_path = template_path.parent / (template_path.stem.replace("_template", "") + "_view.json")
     with open(config_path, "w") as f:
         json.dump(config_dict, f, indent=2)
+        f.write("\n")
     return config_path
 
 
