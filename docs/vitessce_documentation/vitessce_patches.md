@@ -52,3 +52,8 @@ a feature, and a readable string to search for after an upgrade.
   gene (20 pixels per gene) and its view scrolls, so circles no longer overlap
   when many genes are selected. Applies when genes are rows, Vitessce's default
   (`transpose: true`). Search for `autoMarginForSampleSet - 50`.
+- **violin sample set colours** (bug fix): after a comparison is applied, the
+  violin plot's legend and halves stayed grey until another redraw (for example
+  a gene change), because its drawing effect did not depend on the sample set
+  colours, which arrive after the selection. The effect now redraws when they
+  arrive. Search for `obsSetColorScale` in `CellSetExpressionPlot`.

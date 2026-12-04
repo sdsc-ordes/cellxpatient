@@ -19,4 +19,11 @@ export const PATCHES = [
       "autoMarginForSampleSet - 50, Math.max(10, new Set(rawData.map((d) => d.featureKey + d.feature)).size * " +
       `${DOT_PLOT_ROW_HEIGHT}), Infinity)`,
   },
+  {
+    // Redraw once sample set colours arrive instead of keeping fallback grey
+    name: "violin sample set colours",
+    find: "    isStratified,\n    obsSetColorScale\n  ]);",
+    replace:
+      "    isStratified,\n    obsSetColorScale,\n    sampleSetColor\n  ]);",
+  },
 ]
