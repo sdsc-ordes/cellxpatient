@@ -10,9 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@vitessce/all": "4.2.2",
+    "@vitessce/constants": "4.2.2",
+    "@vitessce/vit-s": "4.2.2",
     "react": "19.1.10",
-    "react-dom": "19.1.10",
-    "vitessce": "4.0.6"
+    "react-dom": "19.1.10"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

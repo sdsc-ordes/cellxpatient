@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 
-import {
-  CoordinationType,
-  DataType,
-  PluginViewType,
-} from "vitessce"
+import { PluginViewType } from "@vitessce/all"
+import { CoordinationType, DataType } from "@vitessce/constants"
 
 import {
   TitleInfo,
@@ -14,13 +11,9 @@ import {
   useMatchingLoader,
 } from "@vitessce/vit-s"
 
-import {
-  REFRESH_SAMPLE_SETS
-} from "./sampleSetsRefresh.js"
-
+import { REFRESH_SAMPLE_SETS } from "./sampleSetsRefresh.js"
 
 const EMPTY_DRAFTS = { A: {}, B: {} }
-
 
 const COORDINATION_TYPES = [
   CoordinationType.DATASET,
@@ -31,20 +24,18 @@ const COORDINATION_TYPES = [
   CoordinationType.SAMPLE_SET_COLOR,
 ]
 
-
 function displayValue(value) {
   if (
-    value === null
-    || value === undefined
-    || String(value).trim() === ""
-    || String(value).toLowerCase() === "nan"
+    value === null ||
+    value === undefined ||
+    String(value).trim() === "" ||
+    String(value).toLowerCase() === "nan"
   ) {
     return "Not available"
   }
 
   return String(value)
 }
-
 
 // Recursively collect all sample IDs below a node in the sampleSets hierarchy.
 function getSampleIdsFromNode(node) {
@@ -61,13 +52,11 @@ function getSampleIdsFromNode(node) {
   )
 }
 
-
 function activeCriteria(criteria) {
   return Object.entries(criteria ?? {}).filter(
     ([, values]) => values.length > 0,
   )
 }
-
 
 // OR between values of one category, AND between categories.
 function getMatchingSampleIds(sampleSets, criteria) {
@@ -78,9 +67,7 @@ function getMatchingSampleIds(sampleSets, criteria) {
   }
 
   const perCategory = active.map(([category, values]) => {
-    const categoryNode = sampleSets.tree.find(
-      (node) => node.name === category,
-    )
+    const categoryNode = sampleSets.tree.find((node) => node.name === category)
 
     return new Set(
       values.flatMap((value) =>
@@ -93,11 +80,8 @@ function getMatchingSampleIds(sampleSets, criteria) {
 
   const [first, ...rest] = perCategory
 
-  return [...first].filter((sampleId) =>
-    rest.every((ids) => ids.has(sampleId)),
-  )
+  return [...first].filter((sampleId) => rest.every((ids) => ids.has(sampleId)))
 }
-
 
 function countCells(sampleEdges, sampleIds) {
   if (!sampleEdges || sampleIds.length === 0) {
@@ -116,7 +100,6 @@ function countCells(sampleEdges, sampleIds) {
   return count
 }
 
-
 function formatCriteria(criteria) {
   const active = activeCriteria(criteria)
 
@@ -125,33 +108,47 @@ function formatCriteria(criteria) {
   }
 
   return active
-    .map(([category, values]) =>
-      `${displayValue(category)}: ${values.map(displayValue).join(" OR ")}`,
+    .map(
+      ([category, values]) =>
+        `${displayValue(category)}: ${values.map(displayValue).join(" OR ")}`,
     )
     .join("  AND  ")
 }
 
-
-function GroupSummary({ name, criteria, sampleCount, cellCount, active, onEdit }) {
+function GroupSummary({
+  name,
+  criteria,
+  sampleCount,
+  cellCount,
+  active,
+  onEdit,
+}) {
   return (
-    <div style={{
-      marginTop: "8px",
-      padding: "8px",
-      border: active ? "2px solid currentColor" : "1px solid currentColor",
-      opacity: active ? 1 : 0.8,
-    }}>
+    <div
+      style={{
+        marginTop: "8px",
+        padding: "8px",
+        border: active ? "2px solid currentColor" : "1px solid currentColor",
+        opacity: active ? 1 : 0.8,
+      }}
+    >
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <strong>{name}</strong>
         {!active ? (
-          <button type="button" onClick={onEdit}>Edit</button>
-        ) : <em>editing</em>}
+          <button type="button" onClick={onEdit}>
+            Edit
+          </button>
+        ) : (
+          <em>editing</em>
+        )}
       </div>
       <div>{formatCriteria(criteria)}</div>
-      <div>{sampleCount} samples · {cellCount} cells</div>
+      <div>
+        {sampleCount} samples · {cellCount} cells
+      </div>
     </div>
   )
 }
-
 
 export function SampleGroupBuilderSubscriber(props) {
   const {
@@ -164,7 +161,6 @@ export function SampleGroupBuilderSubscriber(props) {
     groupLabels,
   } = props
 
-
   const customPair = [
     [customSetName, groupLabels.A],
     [customSetName, groupLabels.B],
@@ -173,18 +169,10 @@ export function SampleGroupBuilderSubscriber(props) {
   const loaders = useLoaders()
 
   // Only keep relevant coordination types from defined scope(s)
-  const [{
-    dataset,
-    obsType,
-    sampleType,
-  }, {
-    setSampleSetSelection,
-    setSampleSetFilter,
-    setSampleSetColor,
-  }] = useCoordination(
-    COORDINATION_TYPES,
-    coordinationScopes,
-  )
+  const [
+    { dataset, obsType, sampleType },
+    { setSampleSetSelection, setSampleSetFilter, setSampleSetColor },
+  ] = useCoordination(COORDINATION_TYPES, coordinationScopes)
 
   // Use built-in Vitessce data loaders
   const sampleSetsLoader = useMatchingLoader(
@@ -248,35 +236,34 @@ export function SampleGroupBuilderSubscriber(props) {
     }
   }, [sampleSetsLoader, sampleEdgesLoader])
 
-
   // Filter out the comparison column, not part of real data categories
   const categories = useMemo(
-    () => (sampleSets?.tree ?? []).filter(
-      (node) => node.name !== customSetName,
-    ),
+    () =>
+      (sampleSets?.tree ?? []).filter((node) => node.name !== customSetName),
     [sampleSets],
   )
 
   // Set initially first category as selected category in dropdown
   useEffect(() => {
     if (
-      categories.length > 0
-      && !categories.some((node) => node.name === selectedCategory)
+      categories.length > 0 &&
+      !categories.some((node) => node.name === selectedCategory)
     ) {
       setSelectedCategory(categories[0].name)
     }
   }, [categories, selectedCategory])
 
   const categoryValues = useMemo(
-    () => (
-      categories.find((node) => node.name === selectedCategory)?.children ?? []
-    ).map((child) => child.name),
+    () =>
+      (
+        categories.find((node) => node.name === selectedCategory)?.children ??
+        []
+      ).map((child) => child.name),
     [categories, selectedCategory],
   )
 
   // Set which are the values of the selected category (to be ticked)
   const selectedValues = drafts[editingGroup]?.[selectedCategory] ?? []
-
 
   // Tick handler for checkbox
   function toggleValue(value) {
@@ -298,7 +285,6 @@ export function SampleGroupBuilderSubscriber(props) {
       return { ...previous, [editingGroup]: updated }
     })
   }
-
 
   const samplesA = useMemo(
     () => getMatchingSampleIds(sampleSets, drafts.A),
@@ -325,15 +311,14 @@ export function SampleGroupBuilderSubscriber(props) {
     return samplesB.filter((sampleId) => idsA.has(sampleId))
   }, [samplesA, samplesB])
 
-
   // Validate groups (must be non empty and non-overlapping)
-  const canApply = samplesA.length > 0
-    && samplesB.length > 0
-    && overlappingSamples.length === 0
+  const canApply =
+    samplesA.length > 0 &&
+    samplesB.length > 0 &&
+    overlappingSamples.length === 0
 
-  const draftsMatchApplied = appliedGroups
-    && JSON.stringify(appliedGroups) === JSON.stringify(drafts)
-
+  const draftsMatchApplied =
+    appliedGroups && JSON.stringify(appliedGroups) === JSON.stringify(drafts)
 
   // groups: { A: { category: [values] }, B: {...} }, or null to reset.
   async function applyGroups(groups) {
@@ -359,19 +344,16 @@ export function SampleGroupBuilderSubscriber(props) {
     }
   }
 
-
   function handleApply() {
     if (!canApply || applying) return
     applyGroups(drafts)
   }
-
 
   function handleReset() {
     setDrafts(EMPTY_DRAFTS)
     setEditingGroup("A")
     applyGroups(null)
   }
-
 
   return (
     <TitleInfo
@@ -403,14 +385,17 @@ export function SampleGroupBuilderSubscriber(props) {
         </div>
 
         <div style={{ marginTop: "4px", opacity: 0.8 }}>
-          Values within a category are combined with OR; categories are combined with AND.
+          Values within a category are combined with OR; categories are combined
+          with AND.
         </div>
 
-        <div style={{
-          marginTop: "8px",
-          maxHeight: "150px",
-          overflowY: "auto",
-        }}>
+        <div
+          style={{
+            marginTop: "8px",
+            maxHeight: "150px",
+            overflowY: "auto",
+          }}
+        >
           {categoryValues.map((value) => (
             <label
               key={value}
@@ -420,8 +405,7 @@ export function SampleGroupBuilderSubscriber(props) {
                 type="checkbox"
                 checked={selectedValues.includes(value)}
                 onChange={() => toggleValue(value)}
-              />
-              {" "}
+              />{" "}
               {displayValue(value)}
             </label>
           ))}
@@ -447,8 +431,8 @@ export function SampleGroupBuilderSubscriber(props) {
 
         {overlappingSamples.length > 0 ? (
           <div style={{ marginTop: "8px", fontWeight: "bold" }}>
-            Groups overlap by {overlappingSamples.length} sample(s).
-            A sample can only belong to one group.
+            Groups overlap by {overlappingSamples.length} sample(s). A sample
+            can only belong to one group.
           </div>
         ) : null}
 
@@ -463,7 +447,12 @@ export function SampleGroupBuilderSubscriber(props) {
 
           <button
             type="button"
-            disabled={applying || (!appliedGroups && !activeCriteria(drafts.A).length && !activeCriteria(drafts.B).length)}
+            disabled={
+              applying ||
+              (!appliedGroups &&
+                !activeCriteria(drafts.A).length &&
+                !activeCriteria(drafts.B).length)
+            }
             onClick={handleReset}
           >
             Reset
@@ -481,7 +470,6 @@ export function SampleGroupBuilderSubscriber(props) {
     </TitleInfo>
   )
 }
-
 
 export const sampleGroupBuilderPlugin = new PluginViewType(
   "sampleGroupBuilder",
