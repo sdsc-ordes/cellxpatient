@@ -16,7 +16,7 @@
 
 - [Almut Lütge](mailto:almut.luetge@sdsc.ethz.ch)
 - [Giliane Rochat](mailto:giliane.rochat@epfl.ch)
-- [Antonin Thiébaut](mailto:antonin.thiebaut.chuv.ch)
+- [Antonin Thiébaut](mailto:antonin.thiebaut@chuv.ch)
 
 ## Description
 
