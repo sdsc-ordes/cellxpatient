@@ -4,11 +4,9 @@ import "./App.css"
 import { refreshSampleSetsFunction } from "./plugins/sampleSetsRefresh.js"
 import { sampleGroupBuilderPlugin } from "./plugins/sampleGroupBuilder.jsx"
 
-
 // Module-level constants, so Vitessce receives stable references.
-const pluginViewTypes = [ sampleGroupBuilderPlugin ]
-const pluginAsyncFunctions = [ refreshSampleSetsFunction ]
-
+const pluginViewTypes = [sampleGroupBuilderPlugin]
+const pluginAsyncFunctions = [refreshSampleSetsFunction]
 
 function resolveDataUrls(config) {
   const resolvedConfig = structuredClone(config)
@@ -24,11 +22,11 @@ function resolveDataUrls(config) {
   return resolvedConfig
 }
 
-
 export default function App() {
   const [config, setConfig] = useState(null)
   const [error, setError] = useState(null)
   const [vitessceHeight, setVitessceHeight] = useState(null)
+  const [followWindow, setFollowWindow] = useState(false)
   const [gridHeight, setGridHeight] = useState(null)
 
   const wrapperRef = useRef(null)
@@ -48,9 +46,20 @@ export default function App() {
 
         const initialHeight = data.height ?? window.innerHeight
         setVitessceHeight(initialHeight)
+        setFollowWindow(data.height == null)
       })
       .catch(setError)
   }, [])
+
+  // Without fixed height from config, follow window height on resize
+  useEffect(() => {
+    if (!followWindow) return
+
+    const onResize = () => setVitessceHeight(window.innerHeight)
+    window.addEventListener("resize", onResize)
+
+    return () => window.removeEventListener("resize", onResize)
+  }, [followWindow])
 
   // Keep the wrapper height synchronized with the actual Vitessce grid height
   useEffect(() => {
@@ -59,8 +68,7 @@ export default function App() {
     let observer
 
     const frame = requestAnimationFrame(() => {
-      const grid =
-        wrapperRef.current?.querySelector(".react-grid-layout")
+      const grid = wrapperRef.current?.querySelector(".react-grid-layout")
 
       if (!grid) return
 

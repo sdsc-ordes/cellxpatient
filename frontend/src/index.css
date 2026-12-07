@@ -50,7 +50,8 @@
   }
 }
 
-html, body {
+html,
+body {
   margin: 0;
   min-height: 100%;
 }
@@ -64,13 +65,13 @@ html, body {
   height: 100%;
 }
 
+/* Reserve scrollbar space so its toggling does not re-lay out grid on resize */
+html {
+  scrollbar-gutter: stable;
+}
+
 #root {
-  width: 1600px;
-  max-width: 100%;
-  margin: 0 auto;
   text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

@@ -12,8 +12,6 @@ from fastapi.staticfiles import StaticFiles
 
 from cellxpatient.settings import DATA_DIR, DATA_URL, FRONTEND_DIR, HOST
 
-DEFAULT_HEIGHT = 1200
-
 # Custom comparison column, generated on the fly from the groups built in the UI.
 # Sent to Group Builder view as props; its code assumes group keys "A" and "B".
 CUSTOM_SET_NAME = "Custom comparison"
@@ -117,7 +115,8 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI()
 
-    app_height = config_dict.get("app", {}).get("height", DEFAULT_HEIGHT)
+    # None lets frontend fill browser window
+    app_height = config_dict.get("app", {}).get("height")
     served_config, samples, name_to_column = prepare_custom_groups(config_dict)
 
     @app.get("/api/config")
