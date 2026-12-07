@@ -85,9 +85,9 @@ listed coordination types. When two spaces have a scope of the same type, the
 channel's own space wins. An inherited scope takes precedence over a value of
 the same type in the channel's own `values`.
 
-The spatial example uses this to display the morphology image together with cell
-and nucleus boundaries, while linking the cell segmentation to the selected gene
-expression.
+The spatial example uses this to display the morphology image together with
+outlined cell boundaries, coloured like the other views (by cell set or by the
+selected genes), while the nucleus boundaries start hidden.
 
 #### Custom
 
@@ -107,38 +107,44 @@ A spatial view coordinating multi-layer spatial data with gene expression.
 
 Layout and coordination scopes. Scope A is the template's `global` coordination
 space (observation and feature types, gene selection, colour encoding, colour
-map range and cell set selection), which the cell boundaries inherit. Scopes B
-and C are the own values of the nucleus boundaries and of the image layer.
+map range, cell set selection and colours, highlighted cell), which the cell
+boundaries inherit. Scope D is the `aggregation` space: how several selected
+genes are combined (their mean by default), shared by every view that reads it
+except the dot plot, because clicking a dot writes its gene there. The cell
+boundaries inherit it too, which is why the template lists `aggregation` before
+`global`. The cell boundaries also set their own colour and visibility, as the
+nucleus boundaries do: a type one channel sets and the other lacks can otherwise
+take the first channel's value. Scopes B and C are the own values of the nucleus
+boundaries and of the image layer.
 
 <table>
   <tr>
     <th></th>
-    <th>Columns 1-2</th>
-    <th>Columns 3-7</th>
-    <th>Columns 8-12</th>
+    <th>Columns 1-3</th>
+    <th>Columns 4-7</th>
+    <th>Column 8</th>
+    <th>Columns 9-10</th>
+    <th>Columns 11-12</th>
   </tr>
   <tr>
-    <td>Row 1</td>
-    <td>Description</td>
-    <td rowspan="3">Spatial view (Scope A for cell/gene; Scope B for nucleus layer; Scope C for image layer)</td>
-    <td rowspan="3">Scatterplot UMAP (Scope A for cell/gene)</td>
-  </tr>
-  <tr>
-    <td>Row 2</td>
-    <td>Status</td>
+    <td>Rows 1-2</td>
+    <td rowspan="4">Layer controller (Scopes A, B, C, D)</td>
+    <td rowspan="4">Spatial view (Scope A for cell/gene; Scope B for nucleus layer; Scope C for image layer; Scope D)</td>
+    <td colspan="2" rowspan="4">Scatterplot UMAP (Scopes A, D)</td>
+    <td>Gene List (Scopes A, D)</td>
   </tr>
   <tr>
     <td>Rows 3-4</td>
-    <td>Layer controller (Scopes A, B, C)</td>
+    <td>Cell Sets (Scopes A, D)</td>
   </tr>
   <tr>
-    <td>Rows 5-6</td>
-    <td>Cell Sets (Scope A for cell)</td>
-    <td rowspan="2">Heatmap (Scope A for cell/gene)</td>
-    <td rowspan="2">Gene-linked Violin Plot (Scope A for cell/gene)</td>
+    <td>Row 5</td>
+    <td>Description</td>
+    <td colspan="2" rowspan="2">Dot plot (Scope A)</td>
+    <td colspan="2" rowspan="2">Gene-linked Violin Plot (Scopes A, D)</td>
   </tr>
   <tr>
-    <td>Rows 7-8</td>
-    <td>Feature List (Scope A for gene)</td>
+    <td>Row 6</td>
+    <td>Status</td>
   </tr>
 </table>
