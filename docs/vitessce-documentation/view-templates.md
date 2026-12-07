@@ -26,7 +26,7 @@ sections refer to. A dataset has:
 - optionally, `grid_offset_xy`, which shifts all the views of the dataset on the
   grid;
 - optionally, `sample_comparison`, which prepares the files needed to compare
-  groups of samples (see [sample_comparison.md](sample_comparison.md)).
+  groups of samples (see [sample-comparison.md](sample-comparison.md)).
 
 #### Views
 
