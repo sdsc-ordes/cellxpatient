@@ -65,6 +65,11 @@ body {
   height: 100%;
 }
 
+/* Reserve scrollbar space so its toggling does not re-lay out grid on resize */
+html {
+  scrollbar-gutter: stable;
+}
+
 #root {
   text-align: center;
   display: flex;
