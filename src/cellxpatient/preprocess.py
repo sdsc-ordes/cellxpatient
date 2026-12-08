@@ -323,6 +323,43 @@ def reindex_nucleus_boundaries(sdata: SpatialData) -> int:
     return int(nuclei.index.duplicated().sum())
 
 
+# Function to remove cells without any detected transcript
+def drop_empty_cells(sdata: SpatialData) -> int:
+    """
+    Drop cells with no counts from table and from cell and nucleus boundaries.
+
+    Xenium Ranger reports them as empty cells and leaves them out of its UMAP
+    and clustering; they carry no expression for any view, and some are
+    segmentation artefacts (isolated or duplicated nuclei). Boundaries must
+    lose them too, as cell polygons take table ids by position.
+
+    Parameters:
+    -----------
+    sdata: spatialdata.SpatialData
+      Object with 'table' and boundaries indexed by cell id, edited in place.
+
+    Returns:
+    --------
+    n_dropped: int
+      Number of cells removed.
+    """
+    table = sdata.tables["table"]
+    empty = np.asarray(table.X.sum(axis=1)).ravel() == 0
+    n_dropped = int(empty.sum())
+    if n_dropped == 0:
+        return 0
+
+    sdata.tables["table"] = table[~empty].copy()
+    kept_ids = sdata.tables["table"].obs["cell_id"]
+    for name in ("cell_boundaries", "nucleus_boundaries"):
+        if name in sdata.shapes:
+            shapes = sdata.shapes[name]
+            # Boolean selection keeps transform stored in .attrs
+            sdata.shapes[name] = shapes[shapes.index.isin(kept_ids)]
+
+    return n_dropped
+
+
 # Function to attach Xenium Ranger graph clusters as cell sets
 def add_clusters(table: ad.AnnData, csv_path: Path) -> int:
     """
@@ -415,6 +452,9 @@ def prepare_xenium(
     if "nucleus_boundaries" in sdata.shapes:
         n_duplicated = reindex_nucleus_boundaries(sdata)
         print(f"Nuclei reindexed by cell id ({n_duplicated} duplicate ids)")
+
+    n_dropped = drop_empty_cells(sdata)
+    print(f"Dropped {n_dropped} cells without transcripts")
 
     # Add UMAP embeddings and cell clusters from Xenium output
     adata = sdata.tables["table"]
