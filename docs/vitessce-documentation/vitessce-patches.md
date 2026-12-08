@@ -66,3 +66,8 @@ a feature, and a readable string to search for after an upgrade.
   (`transpose: true`). Search for `Mean normalized`, just below the snippet.
   Scrolling comes from a CSS rule in `frontend/src/index.css`, since Vitessce
   hides overflow in its plot containers.
+- **violin sample set colours** (bug fix): after a comparison is applied, the
+  violin plot's legend and halves stayed grey until another redraw (for example
+  a gene change), because its drawing effect did not depend on the sample set
+  colours, which arrive after the selection. The effect now redraws when they
+  arrive. Search for `Sample Group`, just above the snippet.

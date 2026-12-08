@@ -28,4 +28,12 @@ export const PATCHES = [
       "T = n ? Xc(s - w - _ - 50, Math.max(10, new Set(C.map((d) => d.keyFeature)).size * " +
       `${DOT_PLOT_ROW_HEIGHT}), 1 / 0) :`,
   },
+  {
+    // Redraw once sample set colours arrive instead of keeping fallback grey
+    // (a: sampleSetSelection, w: isStratified, b: obsSetColorScale, l:
+    // sampleSetColor)
+    name: "violin sample set colours",
+    find: '    a,\n    w,\n    b\n  ]), H("svg", { ref: E,',
+    replace: '    a,\n    w,\n    b,\n    l\n  ]), H("svg", { ref: E,',
+  },
 ]
