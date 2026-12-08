@@ -57,3 +57,12 @@ a feature, and a readable string to search for after an upgrade.
   final `export` statement; search for `Unrecognized URL Param Version` just
   above it. Importing from `@vitessce/*` packages instead would load a second
   copy of Vitessce, whose internals do not share state with the first.
+
+#### Display
+
+- **dot plot height** (bug fix): the dot plot grows taller with each selected
+  gene (20 pixels per gene) and its view scrolls, so circles no longer overlap
+  when many genes are selected. Applies when genes are rows, Vitessce's default
+  (`transpose: true`). Search for `Mean normalized`, just below the snippet.
+  Scrolling comes from a CSS rule in `frontend/src/index.css`, since Vitessce
+  hides overflow in its plot containers.
