@@ -1,4 +1,4 @@
-import { Vitessce } from "@vitessce/all"
+import { Vitessce } from "vitessce"
 import { useEffect, useRef, useState } from "react"
 import "./App.css"
 import { refreshSampleSetsFunction } from "./plugins/sampleSetsRefresh.js"

@@ -7,4 +7,14 @@
  * find it again after upgrade.
  */
 
-export const PATCHES = []
+export const PATCHES = [
+  {
+    // Internals for plugins (Ua useLoaders, jg useMatchingLoader, JD
+    // useAsyncFunction, Ha TitleInfo), imported as "clxpt-vitessce-internals"
+    name: "view internals",
+    find: "export {\n  SUt as $,",
+    replace:
+      "export {\n  Ua as useLoaders, jg as useMatchingLoader, " +
+      "JD as useAsyncFunction, Ha as TitleInfo,\n  SUt as $,",
+  },
+]

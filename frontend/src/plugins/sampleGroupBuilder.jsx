@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useState } from "react"
 
-import { CoordinationType, DataType, PluginViewType } from "vitessce"
+import {
+  CoordinationType,
+  DataType,
+  PluginViewType,
+  useCoordination,
+} from "vitessce"
 
+// Not exported by "vitessce": "view internals" patch exports them
 import {
   TitleInfo,
   useAsyncFunction,
-  useCoordination,
   useLoaders,
   useMatchingLoader,
-} from "@vitessce/vit-s"
+} from "clxpt-vitessce-internals"
 
 import { REFRESH_SAMPLE_SETS } from "./sampleSetsRefresh.js"
 

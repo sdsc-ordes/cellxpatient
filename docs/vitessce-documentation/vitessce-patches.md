@@ -43,3 +43,17 @@ patch.
 
 Each entry gives what the patch changes and why, whether it fixes a bug or adds
 a feature, and a readable string to search for after an upgrade.
+
+#### Internals
+
+- **view internals** (feature): exports the hooks and the title bar component
+  that the Group Builder needs (`useLoaders`, `useMatchingLoader`,
+  `useAsyncFunction`, `TitleInfo`) from Vitessce's main chunk, as the `vitessce`
+  package does not export them. Plugins import them through the
+  `clxpt-vitessce-internals` alias, which
+  [vite.config.js](../../frontend/vite.config.js) points at that chunk by its
+  file name: update `VITESSCE_CHUNK` after each upgrade (the chunk is the
+  `index-*.js` file that `index.min.js` imports). The snippet is the chunk's
+  final `export` statement; search for `Unrecognized URL Param Version` just
+  above it. Importing from `@vitessce/*` packages instead would load a second
+  copy of Vitessce, whose internals do not share state with the first.
