@@ -290,6 +290,39 @@ def retarget_table_region(sdata: SpatialData, region: str) -> None:
     )
 
 
+# Function to index nucleus polygons by cell they belong to
+def reindex_nucleus_boundaries(sdata: SpatialData) -> int:
+    """
+    Replace nucleus boundaries' positional index with their cell id.
+
+    Xenium reader leaves nuclei on meaningless integer range with cell id in
+    ordinary column, so parquet records '__index_level_0__' as index column.
+    Vitessce reads that metadata for its obs index whenever file def carries no
+    tablePath, which is how nuclei are served, so ids there must mean
+    something. Cells are already indexed by cell id, so this mirrors them.
+
+    Index is deliberately left non-unique: cells carrying several nucleus
+    polygons repeat their id, and dropping those polygons would lose real data.
+
+    Parameters:
+    -----------
+    sdata: spatialdata.SpatialData
+      Object whose 'nucleus_boundaries' element is reindexed in place.
+
+    Returns:
+    --------
+    n_duplicated: int
+      Number of nuclei whose cell id is shared with another nucleus.
+    """
+    nuclei = sdata.shapes["nucleus_boundaries"]
+
+    # Assigned in place: set_index returns new frame, losing transform in .attrs
+    nuclei.index = pd.Index(nuclei["cell_id"])
+    del nuclei["cell_id"]
+
+    return int(nuclei.index.duplicated().sum())
+
+
 # Function to attach Xenium Ranger graph clusters as cell sets
 def add_clusters(table: ad.AnnData, csv_path: Path) -> int:
     """
@@ -378,6 +411,10 @@ def prepare_xenium(
     )
 
     retarget_table_region(sdata, "cell_boundaries")
+
+    if "nucleus_boundaries" in sdata.shapes:
+        n_duplicated = reindex_nucleus_boundaries(sdata)
+        print(f"Nuclei reindexed by cell id ({n_duplicated} duplicate ids)")
 
     # Add UMAP embeddings and cell clusters from Xenium output
     adata = sdata.tables["table"]
