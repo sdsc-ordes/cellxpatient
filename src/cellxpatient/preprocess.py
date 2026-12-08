@@ -290,6 +290,40 @@ def retarget_table_region(sdata: SpatialData, region: str) -> None:
     )
 
 
+# Function to attach Xenium Ranger graph clusters as cell sets
+def add_clusters(table: ad.AnnData, csv_path: Path) -> int:
+    """
+    Attach Xenium Ranger cluster labels to SpatialData table as categories.
+
+    Cells missing from clustering are labelled 'Unassigned' rather than left
+    as NaN, which turns labels into floats and shows as 'NaN' set in viewer.
+    Categories keep numeric cluster order.
+
+    Parameters:
+    -----------
+    table: anndata.AnnData
+      Table element of SpatialData object, with 'cell_id' obs column.
+    csv_path: pathlib.Path
+      Path to Xenium Ranger's clusters.csv (barcode index, integer 'Cluster').
+
+    Returns:
+    --------
+    n_unassigned: int
+      Number of cells without cluster.
+    """
+    clusters = pd.read_csv(csv_path, index_col=0)["Cluster"]
+    categories = [str(c) for c in sorted(clusters.unique())]
+    mapped = table.obs["cell_id"].map(clusters.astype(str))
+    n_unassigned = int(mapped.isna().sum())
+    if n_unassigned:
+        categories.append("Unassigned")
+    table.obs["clusters"] = pd.Categorical(
+        mapped.fillna("Unassigned"), categories=categories
+    )
+
+    return n_unassigned
+
+
 def prepare_xenium(
     source_path: Path, output_path: str | None, options: dict[str, Any]
 ) -> None:
@@ -325,12 +359,8 @@ def prepare_xenium(
 
     clusters_path = options.get("clusters_path", None)
     if clusters_path is not None and Path(source_path, clusters_path).exists():
-        clusters = pd.read_csv(source_path / clusters_path, index_col=0)
-        clusters_full = pd.DataFrame(index=adata.obs["cell_id"])
-        clusters_full.loc[clusters.index, "Cluster"] = clusters.loc[
-            clusters.index, "Cluster"
-        ]
-        adata.obs["clusters"] = clusters_full["Cluster"]
+        n_unassigned = add_clusters(adata, source_path / clusters_path)
+        print(f"Clusters attached ({n_unassigned} cells unassigned)")
 
     handle_nullable_string_index(adata)
 
