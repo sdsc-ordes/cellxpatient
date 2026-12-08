@@ -324,6 +324,40 @@ def add_clusters(table: ad.AnnData, csv_path: Path) -> int:
     return n_unassigned
 
 
+# Function to make integer obs columns loadable as viewer metrics
+def downcast_int64_obs(table: ad.AnnData) -> list[str]:
+    """
+    Rewrite int64 obs columns as int32 when their values fit.
+
+    Zarr reader in viewer returns int64 as BigInt64Array, which its obs column
+    loader cannot copy into Float32Array: load throws and every metric sharing
+    that file definition comes up blank. Xenium counts peak in low thousands.
+
+    Parameters:
+    -----------
+    table: anndata.AnnData
+      Table element whose obs columns are rewritten in place.
+
+    Returns:
+    --------
+    converted: list of str
+      Names of obs columns that were downcast.
+    """
+    info = np.iinfo("int32")
+    converted = []
+    for column in table.obs.columns:
+        values = table.obs[column]
+        if values.dtype != "int64":
+            continue
+        # Out-of-range column stays int64
+        if values.min() < info.min or values.max() > info.max:
+            continue
+        table.obs[column] = values.astype("int32")
+        converted.append(column)
+
+    return converted
+
+
 def prepare_xenium(
     source_path: Path, output_path: str | None, options: dict[str, Any]
 ) -> None:
@@ -363,6 +397,10 @@ def prepare_xenium(
         print(f"Clusters attached ({n_unassigned} cells unassigned)")
 
     handle_nullable_string_index(adata)
+
+    converted = downcast_int64_obs(adata)
+    if converted:
+        print(f"int64 obs downcast: {', '.join(converted)}")
 
     # Write X as sparse matrix
     make_sparse_matrix(adata)
