@@ -12,7 +12,8 @@ from scipy.sparse import (
     csc_matrix,
     issparse,
 )
-from spatialdata.models import Image2DModel
+from spatialdata import SpatialData
+from spatialdata.models import Image2DModel, TableModel
 from spatialdata.transformations.transformations import Identity
 from spatialdata_io import xenium
 from spatialdata_io._constants._constants import XeniumKeys
@@ -257,6 +258,38 @@ def lazily_load_morpho_focus(
     )
 
 
+# Function to point table at segmentation element that was written
+def retarget_table_region(sdata: SpatialData, region: str) -> None:
+    """
+    Repoint table's annotated region at element held by store.
+
+    Xenium reader annotates table against 'cell_labels' even when that raster
+    mask is not loaded, as here where polygon boundaries are used instead.
+    SpatialData tools join table to segmentations through region name, so
+    dangling reference leaves table unlinked from cell boundaries.
+
+    Parameters:
+    -----------
+    sdata: spatialdata.SpatialData
+      Object whose table should be repointed.
+    region: str
+      Name of element annotated by table.
+
+    Returns:
+    --------
+    None
+    """
+    table = sdata.tables["table"]
+    table.obs["region"] = pd.Categorical([region] * table.n_obs)
+    TableModel.parse(
+        table,
+        region=region,
+        region_key="region",
+        instance_key="cell_id",
+        overwrite_metadata=True,
+    )
+
+
 def prepare_xenium(
     source_path: Path, output_path: str | None, options: dict[str, Any]
 ) -> None:
@@ -275,6 +308,8 @@ def prepare_xenium(
         morphology_mip=False,
         morphology_focus=False,
     )
+
+    retarget_table_region(sdata, "cell_boundaries")
 
     # Add UMAP embeddings and cell clusters from Xenium output
     adata = sdata.tables["table"]
