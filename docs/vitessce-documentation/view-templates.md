@@ -79,10 +79,11 @@ segmentation layers, set under `per_layer`: `image_layer`, and
 `segmentation_layer` with a `cell_channel` and a `nucleus_channel`. The image
 layer has its own `values` and `views`; the segmentation layer has its `views`,
 and each channel its own `values`. A segmentation channel can also reuse the
-space's scopes: `inherit: true` links it to all of them, and
-`inherit_values: [...]` only to the listed coordination types. An inherited
-scope takes precedence over a value of the same type in the channel's own
-`values`.
+scopes of its space and of the spaces listed before it in the template:
+`inherit: true` links it to all of them, and `inherit_values: [...]` only to the
+listed coordination types. When two spaces have a scope of the same type, the
+channel's own space wins. An inherited scope takes precedence over a value of
+the same type in the channel's own `values`.
 
 The spatial example uses this to display the morphology image together with cell
 and nucleus boundaries, while linking the cell segmentation to the selected gene
