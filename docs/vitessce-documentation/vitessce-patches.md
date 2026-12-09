@@ -106,3 +106,12 @@ a feature, and a readable string to search for after an upgrade.
   overflows and the expand button wraps onto a line of its own. Without the
   minimum, the cell follows the 12-column grid, as in Vitessce 4.0. Search for
   `minWidth: "44px"`.
+
+#### Interaction
+
+- **auto-fill** (feature): in the spatial view, cells are filled when they
+  switch to gene colouring, which needs filled cells to be readable, and go back
+  to outlines when they switch away (for example to cell sets). Ticking _Filled_
+  by hand still works in between. Uses `useClxptAutoFill` in `helpers.js`.
+  Search for `.SPATIAL_BETA]`: the snippet closes the segmentation channel
+  coordination list just below.

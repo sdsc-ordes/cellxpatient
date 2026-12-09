@@ -77,4 +77,14 @@ export const PATCHES = [
     find: 'SFr = { flexShrink: 0, minWidth: "44px" }',
     replace: "SFr = {}",
   },
+  {
+    // Fill cells while coloured by genes, outline them otherwise (gt:
+    // segmentation channel coordination)
+    name: "auto-fill",
+    find: "S, w, X.SEGMENTATION_LAYER, X.SEGMENTATION_CHANNEL), vt = Fc([",
+    replace:
+      "S, w, X.SEGMENTATION_LAYER, X.SEGMENTATION_CHANNEL), " +
+      "clxptAutoFill = useClxptAutoFill(gt), vt = Fc([",
+    imports: ["useClxptAutoFill"],
+  },
 ]
