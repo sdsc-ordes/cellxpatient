@@ -288,6 +288,44 @@ export function clxptMicronsPerUnit() {
   return micronsPerUnit
 }
 
+let setOrder = null
+
+/**
+ * Store config's set order: set names in palette order, keyed by hierarchy.
+ *
+ * Parameters:
+ * -----------
+ * value: object | undefined
+ *   Set names per hierarchy name; anything but object clears it.
+ */
+export function setClxptSetOrder(value) {
+  setOrder = value && typeof value === "object" ? value : null
+}
+
+/**
+ * Pick palette slot of first-level set: its position in config's set order
+ * when listed there, else Vitessce's own index among sets present.
+ *
+ * Parameters:
+ * -----------
+ * parentPath: array
+ *   Path of set's parent, hierarchy name first.
+ * name: string
+ *   Set name.
+ * index: number
+ *   Vitessce's index of set among its siblings.
+ *
+ * Returns:
+ * --------
+ * slot: number
+ *   Palette slot, before Vitessce wraps it to palette length.
+ */
+export function clxptSetColourIndex(parentPath, name, index) {
+  const names = parentPath.length === 1 ? setOrder?.[parentPath[0]] : null
+  const position = Array.isArray(names) ? names.indexOf(name) : -1
+  return position >= 0 ? position : index
+}
+
 const SCALE_BAR_COLOUR = [0, 0, 0]
 const SCALE_BAR_BOX = [255, 255, 255, 110]
 // Box margin around bar and label, and label glyph size, in screen pixels
