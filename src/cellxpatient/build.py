@@ -46,6 +46,9 @@ VIEW_MAPPING = {
     "status": cm.STATUS,
 }
 
+# Plugin view registered by frontend showing several views as tabs of one panel
+TABS_COMPONENT = "clxptTabs"
+
 # Props every view of given type gets unless template overrides them; gene
 # list lets plain click add or remove gene from selection
 DEFAULT_PROPS = {
@@ -146,6 +149,113 @@ def add_views(
                 props=views[view].get("props", None),
             )
     return views_per_dataset
+
+
+def split_tab_panels(
+    views: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, list[tuple[str, str]]]]:
+    """
+    Function to flatten tab panels of template views into plain views.
+
+    A tab panel is a view entry holding a `tabs` mapping instead of a type: each
+    tab is a full view (datasets, props) plus a label, and takes the panel's slot.
+
+    Parameters:
+    -----------
+    views: dict
+      Views section of template.
+
+    Returns:
+    --------
+    flat_views: dict
+      Plain views, tabs included, each with a grid_xywh.
+    panels: dict
+      Panel name to list of (tab view name, label), in tab order.
+    """
+    flat_views = {name: view for name, view in views.items() if "tabs" not in view}
+    panels: dict[str, list[tuple[str, str]]] = {}
+    for panel_name, panel in views.items():
+        if "tabs" not in panel:
+            continue
+        if "grid_xywh" not in panel:
+            raise ValueError(f"Tab panel {panel_name} has no grid_xywh")
+        panels[panel_name] = []
+        for tab_name, tab in panel["tabs"].items():
+            if tab_name in flat_views:
+                raise ValueError(f"View {tab_name} is defined more than once")
+            datasets = tab["datasets"]
+            per_dataset = isinstance(datasets, dict) and any(
+                "grid_xywh" in (value or {}) for value in datasets.values()
+            )
+            if "grid_xywh" in tab or per_dataset:
+                raise ValueError(
+                    f"Tab {tab_name} sets grid_xywh; "
+                    f"its panel {panel_name} gives the slot"
+                )
+            if "label" not in tab:
+                raise ValueError(f"Tab {tab_name} of panel {panel_name} has no label")
+            flat_views[tab_name] = {**tab, "grid_xywh": panel["grid_xywh"]}
+            panels[panel_name].append((tab_name, tab["label"]))
+    return flat_views, panels
+
+
+def nest_tab_panels(
+    config_dict: dict[str, Any],
+    views_per_dataset: dict[str, dict[str, VitessceConfigView]],
+    panels: dict[str, list[tuple[str, str]]],
+) -> None:
+    """
+    Function to replace layout entries of each panel's tabs by one tab panel view.
+
+    Each tab keeps its own coordination scopes and props, which frontend applies
+    over panel's auto-initialised scopes. A panel is made per dataset.
+
+    Parameters:
+    -----------
+    config_dict: dict
+      Vitessce config from to_dict, modified in place.
+    views_per_dataset: dict
+      Dataset name to view name to view, as add_views returns.
+    panels: dict
+      Panel name to (tab view name, label) list, as split_tab_panels returns.
+    """
+    nested: set[int] = set()
+    panel_entries = []
+    for dataset_views in views_per_dataset.values():
+        for tabs in panels.values():
+            # View dicts are layout entries themselves
+            entries = [
+                (dataset_views[name].to_dict(), label)
+                for name, label in tabs
+                if name in dataset_views
+            ]
+            if not entries:
+                continue
+            first = entries[0][0]
+            panel_entries.append(
+                {
+                    "component": TABS_COMPONENT,
+                    **{key: first[key] for key in ("x", "y", "w", "h")},
+                    "coordinationScopes": {},
+                    "props": {
+                        "tabs": [
+                            {
+                                "label": label,
+                                "component": entry["component"],
+                                "coordinationScopes": entry.get(
+                                    "coordinationScopes", {}
+                                ),
+                                "props": entry.get("props", {}),
+                            }
+                            for entry, label in entries
+                        ],
+                    },
+                }
+            )
+            nested.update(id(entry) for entry, _ in entries)
+    config_dict["layout"] = [
+        entry for entry in config_dict["layout"] if id(entry) not in nested
+    ] + panel_entries
 
 
 def add_image_layer_coordination(
@@ -283,8 +393,8 @@ def build_config(
     datasets = template["datasets"]
     vitessce_datasets = prepare_datasets(vc, datasets)
 
-    # Add views to vitessce config
-    views = template["views"]
+    # Add views to vitessce config; tabs become plain views until nested back
+    views, panels = split_tab_panels(template["views"])
     views_per_dataset = add_views(vc, datasets, vitessce_datasets, views)
 
     # Coordinate views across datasets
@@ -295,6 +405,7 @@ def build_config(
         earlier_scopes.update(coordination_scopes[space_name])
 
     config_dict = vc.to_dict(base_url=DATA_URL)
+    nest_tab_panels(config_dict, views_per_dataset, panels)
 
     # Options for frontend; Vitessce drops unknown top-level keys
     options: dict[str, Any] = {}

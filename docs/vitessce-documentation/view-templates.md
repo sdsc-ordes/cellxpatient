@@ -2,9 +2,11 @@
 
 Vitessce configurations are generated programmatically with the Vitessce Python
 API in [build.py](../../src/cellxpatient/build.py). To make views easier to
-write, a view is described in a more readable YAML template (see
-[example_template.yaml](../../data/processed/example_template.yaml)), which
-`clxpt build` turns into a Vitessce JSON config.
+write, a view is described in a more readable YAML template, which `clxpt build`
+turns into a Vitessce JSON config.
+[example_template.yaml](../../data/processed/example_template.yaml) is a
+reference skeleton showing every option. It does not build as it is: copy it and
+fill in the placeholders.
 
 ### Template structure
 
@@ -58,6 +60,30 @@ it.
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
 `datasets`. The view-level grid takes precedence.
+
+Several views can share one slot as the tabs of a panel, shown one at a time. A
+tab panel is an entry of `views` whose name is not a view type, with a
+`grid_xywh` and a `tabs` mapping. Each tab is a view keyed by its type, with its
+`datasets` and `props` as usual and a `label` for its tab, but no grid of its
+own: it takes the panel's slot. Tabs appear in the order listed. Coordination
+spaces name a tab by its view type, like any other view, and each tab keeps its
+own coordination scopes. A view type used as a tab cannot appear elsewhere in
+`views`. The frontend can show dot plots and violin plots as tabs.
+
+```yaml
+views:
+  plots:
+    grid_xywh: [3, 4, 5, 2]
+    tabs:
+      dotplot:
+        label: Dot plot
+        datasets:
+          - xenium_0OE1
+      violin:
+        label: Violin plot
+        datasets:
+          - xenium_0OE1
+```
 
 #### Coordination
 
