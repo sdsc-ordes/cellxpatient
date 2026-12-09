@@ -13,7 +13,7 @@ from vitessce.config import (
     VitessceConfigDataset,
 )
 
-from cellxpatient.settings import DATA_DIR, DATA_URL
+from cellxpatient.settings import CENTROIDS_KEY, DATA_DIR, DATA_URL
 
 ANNDATA_DEFAULTS = {
     "obs_embedding_paths": ["obsm/X_umap"],
@@ -260,9 +260,21 @@ def add_spatial_dataset(
             options={"path": seg_path}
         )
 
+    # No SpatialData file type carries cell locations, so table is added again
+    # as plain AnnData; stores converted before centroids were written have none
+    table_path = spatialzarr_path / "tables" / "table"
+    if (table_path / "obsm" / CENTROIDS_KEY).is_dir():
+        _ = vitessce_dataset.add_object(
+            AnnDataWrapper(
+                adata_path=str(table_path.relative_to(DATA_DIR)),
+                obs_locations_path=f"obsm/{CENTROIDS_KEY}",
+                coordination_values={"obsType": "cell"},
+            )
+        )
+
     if comparison_metadata:
         comparison_files = prepare_comparison_metadata(
-            spatialzarr_path / "tables" / "table", comparison_metadata)
+            table_path, comparison_metadata)
         for file_info in comparison_files:
             _ = vitessce_dataset.add_file(
                 file_type=file_info["file_type"],
