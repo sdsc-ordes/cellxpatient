@@ -1,0 +1,73 @@
+## Vitessce build patches
+
+The frontend renders Vitessce from the `vitessce` package. Custom views, such as
+the Group Builder, are added as plugins. Changes to Vitessce's own views (bug
+fixes and behaviour that plugins cannot reach) are made by patches applied when
+the frontend is built.
+
+### How patches work
+
+Each patch in [patches.js](../../frontend/patches/patches.js) replaces one exact
+snippet of Vitessce's distributed code with a changed version, as Vite reads it.
+[plugin.js](../../frontend/patches/plugin.js) applies them in two places:
+
+- in `vite build`, through a Vite plugin;
+- in the dev server (`npm run dev`, `just clxpt-dev`), through an esbuild
+  plugin, because Vite pre-bundles dependencies with esbuild and its own plugins
+  do not run there. The dev server re-bundles dependencies whenever the patch
+  list changes. This relies on Vite 7's `optimizeDeps.esbuildOptions`: when
+  upgrading Vite, check that the dev server still applies the patches (a missing
+  patch only makes the production build fail).
+
+The `vitessce` package is minified, so snippets hold short names (for example
+`Ua` or `Ha`) that change with each Vitessce release. Each entry in the patch
+list below therefore gives a readable string to search for, which leads back to
+the code after an upgrade.
+
+The build stops with an error when a snippet matches more than once
+(`Vitessce patch '<name>' matches more than once`) or matches nowhere
+(`Vitessce patches not applied: <names>`), so an upgrade cannot silently drop a
+patch.
+
+### Upgrading Vitessce
+
+1. Update the exact version of `vitessce` in
+   [package.json](../../frontend/package.json), then run `npm install`.
+2. Run `npm run build`. For each patch the build reports, search
+   `node_modules/vitessce/dist/` for the search string given below, check
+   whether the bug is fixed upstream, and either update the snippet (with the
+   new minified names) or remove the patch.
+3. Check the patched behaviour in the browser, in both example views.
+
+### Patch list
+
+Each entry gives what the patch changes and why, whether it fixes a bug or adds
+a feature, and a readable string to search for after an upgrade.
+
+#### Internals
+
+- **view internals** (feature): exports the hooks and the title bar component
+  that the Group Builder needs (`useLoaders`, `useMatchingLoader`,
+  `useAsyncFunction`, `TitleInfo`) from Vitessce's main chunk, as the `vitessce`
+  package does not export them. Plugins import them through the
+  `clxpt-vitessce-internals` alias, which
+  [vite.config.js](../../frontend/vite.config.js) points at that chunk by its
+  file name: update `VITESSCE_CHUNK` after each upgrade (the chunk is the
+  `index-*.js` file that `index.min.js` imports). The snippet is the chunk's
+  final `export` statement; search for `Unrecognized URL Param Version` just
+  above it. Importing from `@vitessce/*` packages instead would load a second
+  copy of Vitessce, whose internals do not share state with the first.
+
+#### Display
+
+- **dot plot height** (bug fix): the dot plot grows taller with each selected
+  gene (20 pixels per gene) and its view scrolls, so circles no longer overlap
+  when many genes are selected. Applies when genes are rows, Vitessce's default
+  (`transpose: true`). Search for `Mean normalized`, just below the snippet.
+  Scrolling comes from a CSS rule in `frontend/src/index.css`, since Vitessce
+  hides overflow in its plot containers.
+- **violin sample set colours** (bug fix): after a comparison is applied, the
+  violin plot's legend and halves stayed grey until another redraw (for example
+  a gene change), because its drawing effect did not depend on the sample set
+  colours, which arrive after the selection. The effect now redraws when they
+  arrive. Search for `Sample Group`, just above the snippet.

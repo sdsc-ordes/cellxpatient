@@ -70,6 +70,12 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Scroll plots taller than panel, such as dot plot grown by patch; Vitessce
+injects its overflow: hidden later at same specificity, hence !important */
+[class*="vegaContainer"] {
+  overflow: auto !important;
+}
+
 #root {
   text-align: center;
   display: flex;
