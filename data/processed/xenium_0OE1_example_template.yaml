@@ -16,6 +16,12 @@ datasets:
 
 
 views:
+  # Composition by cell type of selected sets or lasso regions
+  cell_type_counts:
+    datasets:
+      - xenium_0OE1
+    grid_xywh: [8, 4, 4, 2]
+
   description:
     datasets:
       - xenium_0OE1
@@ -100,6 +106,7 @@ coordination:
     - feature_list
     - dotplot
     - violin
+    - cell_type_counts
 
     values:
       featureSelection: null

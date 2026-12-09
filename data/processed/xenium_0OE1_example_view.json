@@ -255,6 +255,25 @@
   },
   "layout": [
     {
+      "component": "clxptCellTypeCounts",
+      "coordinationScopes": {
+        "dataset": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsHighlight": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 8,
+      "y": 4,
+      "w": 4,
+      "h": 2
+    },
+    {
       "component": "description",
       "coordinationScopes": {
         "dataset": "A"
