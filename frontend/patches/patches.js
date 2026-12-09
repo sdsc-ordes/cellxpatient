@@ -149,4 +149,11 @@ export const PATCHES = [
     find: "hasCheckedSetsToComplement: V }) })] });",
     replace: 'hasCheckedSetsToComplement: V }, "setOperations")] })] });',
   },
+  {
+    // Offset stacking tooltips only in hovered view: elsewhere it moved
+    // crosshair below cell (C: hovered view, e: this view, Z: cell's y)
+    name: "crosshair position",
+    find: "y: Z + (S += 20 + 15 * Object.keys($).length),",
+    replace: "y: C === e ? Z + (S += 20 + 15 * Object.keys($).length) : Z,",
+  },
 ]
