@@ -5,6 +5,7 @@ from typing import Any
 import anndata as ad
 import pandas as pd
 import zarr
+from anndata.io import read_elem
 from vitessce import (
     AnnDataWrapper,
     SpatialDataWrapper,
@@ -372,6 +373,70 @@ def read_config_microns_per_unit(
         )
 
     return values.pop() if len(values) == 1 else None
+
+
+# Function to list obs column's set names in order Vitessce colours them
+def read_set_order(column_path: Path) -> list[str]:
+    """
+    List set names of obs column in palette order.
+
+    Vitessce gives each set palette colour of its position among values present
+    in table: category order for categorical columns, sorted names otherwise.
+    Writing that order into config lets viewer keep it when sets change.
+
+    Parameters:
+    -----------
+    column_path: pathlib.Path
+      Path to obs column within zarr store (e.g. '.../tables/table/obs/x').
+
+    Returns:
+    --------
+    names: list of str
+      Set names present in column, in palette order; missing values excluded.
+    """
+    values = read_elem(zarr.open_group(column_path, mode="r"))
+    present = pd.Series(values).dropna()
+    if isinstance(present.dtype, pd.CategoricalDtype):
+        used = set(present.unique())
+        return [str(name) for name in present.cat.categories if name in used]
+
+    return sorted(present.astype(str).unique())
+
+
+# Function to collect set order of every cell set hierarchy in template
+def read_config_set_order(
+    datasets: dict[str, Any],
+) -> dict[str, list[str]]:
+    """
+    Read set names in palette order for each obs set column of template.
+
+    Parameters:
+    -----------
+    datasets: dict
+      Template's datasets section, keyed by dataset ID.
+
+    Returns:
+    --------
+    order: dict
+      Set names in palette order, keyed by hierarchy name ('obs_set_names').
+    """
+    order = {}
+    for dataset in datasets.values():
+        defaults = (
+            ANNDATA_DEFAULTS
+            if dataset["type"] == "anndata_zarr"
+            else SPATIALDATA_DEFAULTS
+        )
+        options = get_dataset_data(dataset.get("data", {}), defaults)
+        dataset_path = get_valid_dataset_path(dataset)
+        for path, name in zip(
+            options.get("obs_set_paths", []),
+            options.get("obs_set_names", []),
+            strict=True,
+        ):
+            order[name] = read_set_order(dataset_path / path)
+
+    return order
 
 
 def prepare_datasets(

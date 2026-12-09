@@ -34,6 +34,10 @@ else the scale of the first segmentation's outlines. It writes the value to the
 config as `clxptOptions.micronsPerUnit`, for the spatial view's scale bar,
 unless the spatial datasets disagree.
 
+The build also lists, for each cell set hierarchy (`obs_set_names`), its set
+names in the order Vitessce colours them, as `clxptOptions.setOrder`: category
+order for categorical columns, sorted names otherwise.
+
 #### Views
 
 Defines which Vitessce views are displayed, which datasets they refer to, and
