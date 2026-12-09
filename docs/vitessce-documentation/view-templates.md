@@ -57,6 +57,12 @@ per dataset. The scatterplot always shows the embedding named `UMAP`. Optional
 a plain click adds or removes a gene; a template can set either prop to override
 it.
 
+`cell_type_counts` is a view of this project rather than of Vitessce: it counts
+the cells of each type in the selected cell sets or lasso regions, and compares
+two selections side by side. Types come from the first cell set list, or from
+the lists named in its `rowHierarchies` prop. Link it to the same coordination
+space as the Cell Sets view so it follows their selection and colours.
+
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
 `datasets`. The view-level grid takes precedence.

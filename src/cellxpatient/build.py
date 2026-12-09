@@ -44,6 +44,7 @@ VIEW_MAPPING = {
     "spatial": "spatialBeta",
     "layer_controller": "layerControllerBeta",
     "status": cm.STATUS,
+    "cell_type_counts": "clxptCellTypeCounts",
 }
 
 # Plugin view registered by frontend showing several views as tabs of one panel

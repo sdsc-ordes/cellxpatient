@@ -17,14 +17,16 @@ const LAYER_ROW_WRAP_WIDTH = 300
 export const PATCHES = [
   {
     // Internals for plugins (Ua useLoaders, jg useMatchingLoader, JD
-    // useAsyncFunction, Ha TitleInfo, Io coordination types per view type),
-    // imported as "clxpt-vitessce-internals"
+    // useAsyncFunction, Ha TitleInfo, Io coordination types per view type, Cb
+    // useObsSetsData, pl useReady, eg useUrls, qA mergeObsSets), imported as
+    // "clxpt-vitessce-internals"
     name: "view internals",
     find: "export {\n  SUt as $,",
     replace:
       "export {\n  Ua as useLoaders, jg as useMatchingLoader, " +
       "JD as useAsyncFunction, Ha as TitleInfo, " +
-      "Io as componentCoordinationTypes,\n  SUt as $,",
+      "Io as componentCoordinationTypes, Cb as useObsSetsData, " +
+      "pl as useReady, eg as useUrls, qA as mergeObsSets,\n  SUt as $,",
   },
   {
     // Grow plot with gene count so circles do not overlap (C: plot data)
