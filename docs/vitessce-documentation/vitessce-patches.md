@@ -93,3 +93,9 @@ a feature, and a readable string to search for after an upgrade.
   keep the slider beside the label down to 300 pixels. Narrower panels, such as
   the 2 columns of the Xenium example, still wrap. Search for
   `@container (max-width:`.
+- **layer header spacer** (bug fix): the empty cell after the image layer's
+  visibility button, new in Vitessce 4.2.2, keeps at least 44 pixels, more than
+  one column of a narrow panel. With **layer rows inline**, the row then
+  overflows and the expand button wraps onto a line of its own. Without the
+  minimum, the cell follows the 12-column grid, as in Vitessce 4.0. Search for
+  `minWidth: "44px"`.

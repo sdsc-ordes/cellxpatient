@@ -69,4 +69,11 @@ export const PATCHES = [
     find: "BFr = 450, kQe = ",
     replace: `BFr = ${LAYER_ROW_WRAP_WIDTH}, kQe = `,
   },
+  {
+    // Inline image header spacer follows 12-column grid; 44 px minimum
+    // overflows narrow panels and wraps expand button (SFr: channelSpacerCellSx)
+    name: "layer header spacer",
+    find: 'SFr = { flexShrink: 0, minWidth: "44px" }',
+    replace: "SFr = {}",
+  },
 ]
