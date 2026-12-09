@@ -151,7 +151,8 @@ boundaries inherit it too, which is why the template lists `aggregation` before
 `global`. The cell boundaries also set their own colour and visibility, as the
 nucleus boundaries do: a type one channel sets and the other lacks can otherwise
 take the first channel's value. Scopes B and C are the own values of the nucleus
-boundaries and of the image layer.
+boundaries and of the image layer. The dot plot and the violin plot share one
+panel as tabs, each keeping its own scopes.
 
 <table>
   <tr>
@@ -176,8 +177,8 @@ boundaries and of the image layer.
   <tr>
     <td>Row 5</td>
     <td>Description</td>
-    <td colspan="2" rowspan="2">Dot plot (Scope A)</td>
-    <td colspan="2" rowspan="2">Gene-linked Violin Plot (Scopes A, D)</td>
+    <td colspan="2" rowspan="2">Tab panel: Dot plot (Scope A) and Gene-linked Violin Plot (Scopes A, D)</td>
+    <td colspan="2" rowspan="2">Free</td>
   </tr>
   <tr>
     <td>Row 6</td>
