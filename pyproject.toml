@@ -16,7 +16,9 @@ dependencies = [
     "spatialdata-io",
     "spatialdata>=0.8.0",
     "fastapi",
-    "uvicorn"
+    "uvicorn",
+    # Imported by vitessce.data_utils but only in vitessce's "all" extra
+    "negspy==0.3.2",
 ]
 [dependency-groups]
 dev = [
