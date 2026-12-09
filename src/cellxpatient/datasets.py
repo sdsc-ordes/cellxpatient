@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Any
 
@@ -284,6 +285,93 @@ def add_spatial_dataset(
             )
 
     return { dataset_name: vitessce_dataset }
+
+
+# Function to read size of viewer's world unit in microns
+def read_microns_per_unit(
+    spatialzarr_path: Path,
+    image_path: str,
+    seg_path: str,
+) -> float | None:
+    """
+    Read how many microns one unit of store's coordinate frame spans.
+
+    Viewer's scale bar needs it: frame unit is image pixel, not micron.
+    Image attribute 'microns_per_pixel' wins when present; otherwise shapes'
+    scale is used, as Xenium stores keep polygons in microns, scaled to
+    image pixels.
+
+    Parameters:
+    -----------
+    spatialzarr_path: pathlib.Path
+      Path to SpatialData .zarr store on disk.
+    image_path: str
+      Image element path within store (e.g. 'images/morphology_focus').
+    seg_path: str
+      Segmentation element path within store (e.g. 'shapes/cell_boundaries').
+
+    Returns:
+    --------
+    microns: float or None
+      Microns per unit, or None when store gives no way to tell.
+    """
+    meta_path = spatialzarr_path / image_path / "zarr.json"
+    if meta_path.is_file():
+        with open(meta_path) as handle:
+            attrs = json.load(handle).get("attributes", {})
+        if attrs.get("microns_per_pixel"):
+            return float(attrs["microns_per_pixel"])
+
+    if not seg_path.startswith("shapes/"):
+        return None
+    meta_path = spatialzarr_path / seg_path / "zarr.json"
+    if not meta_path.is_file():
+        return None
+    with open(meta_path) as handle:
+        attrs = json.load(handle).get("attributes", {})
+    for transform in attrs.get("coordinateTransformations", []):
+        scale = transform.get("scale")
+        if transform.get("type") == "scale" and scale and scale[0] == scale[-1]:
+            return 1 / scale[0]
+
+    return None
+
+
+# Function to find microns per world unit shared by template's spatial datasets
+def read_config_microns_per_unit(
+    datasets: dict[str, Any],
+) -> float | None:
+    """
+    Read microns per world unit of every spatial dataset of template.
+
+    Config carries one value for its scale bars, so it is kept only when all
+    spatial datasets agree on it.
+
+    Parameters:
+    -----------
+    datasets: dict
+      Template's datasets section, keyed by dataset ID.
+
+    Returns:
+    --------
+    microns: float or None
+      Shared microns per unit, or None without spatial dataset, when one
+      gives no value, or when they differ.
+    """
+    values = set()
+    for dataset in datasets.values():
+        if dataset["type"] != "spatialdata_zarr":
+            continue
+        options = get_dataset_data(dataset.get("data", {}), SPATIALDATA_DEFAULTS)
+        values.add(
+            read_microns_per_unit(
+                get_valid_dataset_path(dataset),
+                options["image_path"],
+                options["obs_seg_paths"][0],
+            )
+        )
+
+    return values.pop() if len(values) == 1 else None
 
 
 def prepare_datasets(

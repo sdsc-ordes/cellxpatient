@@ -28,6 +28,12 @@ sections refer to. A dataset has:
 - optionally, `sample_comparison`, which prepares the files needed to compare
   groups of samples (see [sample-comparison.md](sample-comparison.md)).
 
+For `spatialdata_zarr` datasets, the build also reads how many microns one unit
+of the store's coordinates spans: the image's `microns_per_pixel` attribute, or
+else the scale of the first segmentation's outlines. It writes the value to the
+config as `clxptOptions.micronsPerUnit`, for the spatial view's scale bar,
+unless the spatial datasets disagree.
+
 #### Views
 
 Defines which Vitessce views are displayed, which datasets they refer to, and
