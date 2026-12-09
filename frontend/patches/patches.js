@@ -182,4 +182,13 @@ export const PATCHES = [
       "      size: clxptMicronsPerUnit(),\n",
     imports: ["clxptMicronsPerUnit"],
   },
+  {
+    // Scale bar dark on light box (y, C, B: bar and end ticks, E: label)
+    name: "scale bar colour",
+    find: 'return [y, C, B, E];\n  }\n};\nWte.layerName = "ScaleBarLayer";',
+    replace:
+      "return clxptScaleBarLayers([y, C, B, E]);\n  }\n};\n" +
+      'Wte.layerName = "ScaleBarLayer";',
+    imports: ["clxptScaleBarLayers"],
+  },
 ]

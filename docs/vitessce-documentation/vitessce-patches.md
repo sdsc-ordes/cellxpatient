@@ -137,6 +137,10 @@ a feature, and a readable string to search for after an upgrade.
   build reads from the store, and the bar is hidden when the config gives none.
   Uses `clxptMicronsPerUnit` in `helpers.js`, set by `App.jsx`. Search for
   `scalebar-layer` (the second match), inside the snippet.
+- **scale bar colour** (feature): the scale bar is drawn black on a translucent
+  white box instead of light grey, so it stays readable on light images such as
+  H&E as well as dark ones. Uses `clxptScaleBarLayers` in `helpers.js`. Search
+  for `layerName = "ScaleBarLayer"`, just below the snippet.
 
 #### Interaction
 
