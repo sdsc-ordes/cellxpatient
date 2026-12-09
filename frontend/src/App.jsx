@@ -6,9 +6,10 @@ import {
   withAppliedGroups,
 } from "./plugins/sampleSetsRefresh.js"
 import { sampleGroupBuilderPlugin } from "./plugins/sampleGroupBuilder.jsx"
+import { tabsPlugin } from "./plugins/tabsPlugin.js"
 
 // Module-level constants, so Vitessce receives stable references.
-const pluginViewTypes = [sampleGroupBuilderPlugin]
+const pluginViewTypes = [sampleGroupBuilderPlugin, tabsPlugin]
 const pluginAsyncFunctions = [refreshSampleSetsFunction]
 
 function resolveDataUrls(config) {

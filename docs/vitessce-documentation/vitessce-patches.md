@@ -58,9 +58,10 @@ a feature, and a readable string to search for after an upgrade.
 
 - **view internals** (feature): exports the hooks and the title bar component
   that the Group Builder needs (`useLoaders`, `useMatchingLoader`,
-  `useAsyncFunction`, `TitleInfo`) from Vitessce's main chunk, as the `vitessce`
-  package does not export them. Plugins import them through the
-  `clxpt-vitessce-internals` alias, which
+  `useAsyncFunction`, `TitleInfo`), and the coordination types of each view type
+  that the tab view needs (`componentCoordinationTypes`), from Vitessce's main
+  chunk, as the `vitessce` package does not export them. Plugins import them
+  through the `clxpt-vitessce-internals` alias, which
   [vite.config.js](../../frontend/vite.config.js) points at that chunk by its
   file name: update `VITESSCE_CHUNK` after each upgrade (the chunk is the
   `index-*.js` file that `index.min.js` imports). The snippet is the chunk's

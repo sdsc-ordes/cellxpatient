@@ -76,6 +76,33 @@ injects its overflow: hidden later at same specificity, hence !important */
   overflow: auto !important;
 }
 
+/* Button after shown tab's title switching to another tab; label drawn here
+so title text, which names exports, omits it */
+.clxpt-tab-switch {
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85em;
+  line-height: 1.4;
+  opacity: 0.7;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.clxpt-tab-switch:hover,
+.clxpt-tab-switch:focus-visible {
+  outline: none;
+  opacity: 1;
+}
+
+.clxpt-tab-switch::after {
+  content: attr(data-clxpt-label);
+}
+
 /* Shown only while a panel is closed */
 .clxpt-restore-panels {
   position: fixed;
