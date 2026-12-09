@@ -43,4 +43,20 @@ export const PATCHES = [
     find: "    obsSetSelection: F,\n    extent: Ec,",
     replace: "    obsSetSelection: F,\n    obsSetColor: $,\n    extent: Ec,",
   },
+  {
+    // Scatterplot aggregates genes before taking extents, so its legend must
+    // get one extent, as spatial legends do; after set legend (Ec: extents)
+    name: "scatterplot legend extent",
+    find: "    extent: Ec,\n    missing: ja,",
+    replace: "    extent: Ec?.[0],\n    missing: ja,",
+  },
+  {
+    // Title difference of two genes with both names, not first one only ($:
+    // strategy, Ke: gene labels)
+    name: "legend difference title",
+    find: ': Fe = "Mean of features" : Fe = Ke?.[0];',
+    replace:
+      ': Fe = "Mean of features" : $ === "difference" && Ke?.length === 2' +
+      ' ? Fe = Ke.join(" - ") : Fe = Ke?.[0];',
+  },
 ]

@@ -76,3 +76,14 @@ a feature, and a readable string to search for after an upgrade.
   does. Vitessce gave the scatterplot's legend no set colours, so it showed no
   set legend at all. Search for `Contour percentile legend`, just below the
   snippet.
+- **scatterplot legend extent** (bug fix): with several genes selected and the
+  gene averaging set to one gene or to Difference, the scatterplot legend and
+  its colour range slider read 0 to 1 whatever the values. The scatterplot
+  combines the genes before measuring their range, so it has one range, but its
+  legend looked that range up by gene position. The legend now gets that one
+  range, as the spatial view's legend does. Point colours were already right.
+  Search for `Contour percentile legend`, just below the snippet, which follows
+  **scatterplot set legend**.
+- **legend difference title** (bug fix): with the gene averaging set to
+  Difference, legends were titled with the first gene only. They now read
+  `<gene 1> - <gene 2>`. Search for `Mean of features`.
