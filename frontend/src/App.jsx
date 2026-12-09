@@ -8,6 +8,7 @@ import {
 import { sampleGroupBuilderPlugin } from "./plugins/sampleGroupBuilder.jsx"
 import { tabsPlugin } from "./plugins/tabsPlugin.js"
 import { cellTypeCountsPlugin } from "./plugins/cellTypeCountsPlugin.js"
+import { setClxptMicronsPerUnit } from "../patches/helpers.js"
 
 // Module-level constants, so Vitessce receives stable references.
 const pluginViewTypes = [
@@ -94,7 +95,10 @@ export default function App() {
         return response.json()
       })
       .then((data) => {
-        setConfig(resolveDataUrls(data.config))
+        // Options for patches, kept out of config Vitessce reads
+        const { clxptOptions = {}, ...vitessceConfig } = data.config
+        setClxptMicronsPerUnit(clxptOptions.micronsPerUnit)
+        setConfig(resolveDataUrls(vitessceConfig))
 
         const initialHeight = data.height ?? window.innerHeight
         setVitessceHeight(initialHeight)

@@ -265,3 +265,25 @@ export function ClxptSetButtons({
     ),
   ]
 }
+
+let micronsPerUnit = null
+
+/**
+ * Store config's microns per world unit for spatial view's scale bar.
+ *
+ * Beta spatial view reads one world unit as 1 µm, while stores use image
+ * pixels, so bar length comes from this value and bar is hidden without it.
+ *
+ * Parameters:
+ * -----------
+ * value: number | undefined
+ *   Microns per world unit; anything but positive number clears it.
+ */
+export function setClxptMicronsPerUnit(value) {
+  micronsPerUnit = typeof value === "number" && value > 0 ? value : null
+}
+
+// Microns per world unit for scale bar, or null when config gives none
+export function clxptMicronsPerUnit() {
+  return micronsPerUnit
+}

@@ -169,4 +169,17 @@ export const PATCHES = [
       "l[k].some((j) => A?.[0]?.[k]?.[j]?.[X.SPATIAL_CHANNEL_VISIBLE])) ? a : []).flatMap((g) => " +
       "l[g].filter((h) => this.getObsSegmentationsQuadTree(g, h)).map(",
   },
+  {
+    // Scale bar length from config's microns per unit, hidden without it
+    // (Wte: Viv's ScaleBarLayer, i: 3D mode)
+    name: "scale bar size",
+    find:
+      "return !e || !n || !r || i ? null : new Wte({\n" +
+      '      id: "scalebar-layer",\n      unit: "um",\n      size: 1,\n',
+    replace:
+      "return !e || !n || !r || i || !clxptMicronsPerUnit() ? null : new Wte({\n" +
+      '      id: "scalebar-layer",\n      unit: "um",\n' +
+      "      size: clxptMicronsPerUnit(),\n",
+    imports: ["clxptMicronsPerUnit"],
+  },
 ]
