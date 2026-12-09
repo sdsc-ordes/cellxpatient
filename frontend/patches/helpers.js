@@ -198,3 +198,66 @@ export function ClxptGeneChips({
     ...chips,
   )
 }
+
+const SET_BUTTON_STYLE = { fontSize: 12, lineHeight: "20px" }
+
+/**
+ * All and None buttons ahead of Cell Sets' set operation buttons.
+ *
+ * All ticks every set of hierarchy last ticked (or first one), as clicking
+ * its name does; None clears selection, which Vitessce has no gesture for.
+ * Plain function without hooks, so patch calls it directly.
+ *
+ * Parameters:
+ * -----------
+ * props: object
+ *   sets (cell set tree), selection (selected set paths), onCheckLevel
+ *   (Vitessce's handler ticking one hierarchy level) and setSelection
+ *   (selection setter).
+ *
+ * Returns:
+ * --------
+ * buttons: React element[]
+ *   Keyed All and None buttons.
+ */
+export function ClxptSetButtons({
+  sets,
+  selection,
+  onCheckLevel,
+  setSelection,
+}) {
+  const names = (sets?.tree || []).map((node) => node.name)
+  // Hierarchy of last ticked set of dataset's own (ticks append; lasso
+  // selections ignored), else first one
+  const ticked = (selection || [])
+    .map((path) => path[0])
+    .filter((name) => names.includes(name))
+  const hierarchy = ticked.length ? ticked[ticked.length - 1] : names[0]
+  const none = !selection?.length
+  return [
+    h(
+      "button",
+      {
+        key: "all",
+        type: "button",
+        style: SET_BUTTON_STYLE,
+        title: `Select all of ${hierarchy}`,
+        disabled: !hierarchy || !onCheckLevel,
+        onClick: () => onCheckLevel(hierarchy, 1),
+      },
+      "All",
+    ),
+    h(
+      "button",
+      {
+        key: "none",
+        type: "button",
+        style: { ...SET_BUTTON_STYLE, opacity: none ? 0.4 : 1 },
+        title: "Deselect all sets",
+        disabled: none || !setSelection,
+        onClick: () => setSelection([]),
+      },
+      "None",
+    ),
+  ]
+}

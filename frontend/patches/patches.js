@@ -113,4 +113,28 @@ export const PATCHES = [
     replace: "height: n - 34 - clxptGeneChipsHeight(c, s) })] }) : null;",
     imports: ["clxptGeneChipsHeight"],
   },
+  {
+    // Pass Cell Sets' selection setter to sets manager, for None button (I:
+    // setObsSetSelection)
+    name: "set buttons setter",
+    find: "onCheckLevel: U, onNodeSetColor: Z,",
+    replace: "onCheckLevel: U, clxptSetObsSetSelection: I, onNodeSetColor: Z,",
+  },
+  {
+    // All and None ahead of set operation buttons; sets manager's own
+    // `setSelection` prop (s) is selection value, not setter (n: sets, B:
+    // onCheckLevel, t: props)
+    name: "set buttons",
+    find: ".setOperationButtons, children: ",
+    replace:
+      ".setOperationButtons, children: [...ClxptSetButtons({ sets: n, selection: s, onCheckLevel: B, " +
+      "setSelection: t.clxptSetObsSetSelection }), ",
+    imports: ["ClxptSetButtons"],
+  },
+  {
+    // Close children list opened by set buttons; key existing element
+    name: "set buttons end",
+    find: "hasCheckedSetsToComplement: V }) })] });",
+    replace: 'hasCheckedSetsToComplement: V }, "setOperations")] })] });',
+  },
 ]

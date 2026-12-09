@@ -125,3 +125,11 @@ a feature, and a readable string to search for after an upgrade.
   (`gene chips clear`, search for `featureListContainer, children`). The plain
   setter leaves the cells' colouring alone, whereas the list's own setter, used
   by each chip's button, also switches the colouring to genes.
+- **set buttons** (feature): the Cell Sets toolbar gets _All_, which ticks every
+  set of the hierarchy last ticked (or the first one), as clicking its name
+  does, and _None_, which clears the selection, for which Vitessce has no
+  gesture. Uses `ClxptSetButtons` in `helpers.js`; three patches add the buttons
+  (`set buttons`, search for `.setOperationButtons, children:`), close the list
+  of toolbar children they open (`set buttons end`, at the end of the same
+  line), and pass the Cell Sets view's selection setter to its sets manager for
+  _None_ (`set buttons setter`, search for `"cellSetSelection", draggable`).
