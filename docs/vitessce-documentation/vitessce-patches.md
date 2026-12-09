@@ -115,3 +115,13 @@ a feature, and a readable string to search for after an upgrade.
   by hand still works in between. Uses `useClxptAutoFill` in `helpers.js`.
   Search for `.SPATIAL_BETA]`: the snippet closes the segmentation channel
   coordination list just below.
+- **gene chips** (feature): when several genes can be selected, the gene list
+  shows a row of the selected genes between its search box and its table, each
+  with a button that removes it, plus _Clear_, which deselects them all. The
+  table shrinks to make room. Uses `ClxptGeneChips` and `clxptGeneChipsHeight`
+  in `helpers.js`; three patches add the row (`gene chips`, search for
+  `placeholder: "Search"`), shrink the table (`gene chips height`, search for
+  `- 34 })] })`) and give _Clear_ the list's plain selection setter
+  (`gene chips clear`, search for `featureListContainer, children`). The plain
+  setter leaves the cells' colouring alone, whereas the list's own setter, used
+  by each chip's button, also switches the colouring to genes.

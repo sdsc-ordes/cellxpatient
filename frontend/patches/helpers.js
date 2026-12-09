@@ -7,7 +7,7 @@
  * React here, which Vitessce shares.
  */
 
-import { useEffect, useRef } from "react"
+import { createElement as h, useEffect, useRef } from "react"
 
 /**
  * Tell whether segmentation channel colours its cells by selected genes.
@@ -57,4 +57,144 @@ export function useClxptAutoFill(channelCoordination) {
       }
     }
   })
+}
+
+// Chip row height, including margins; virtualised table below needs it
+const GENE_CHIPS_HEIGHT = 30
+
+const CHIP_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  flex: "0 0 auto",
+  height: 22,
+  marginRight: 4,
+  padding: "0 2px 0 8px",
+  border: "1px solid currentColor",
+  borderRadius: 11,
+  fontSize: 12,
+  opacity: 0.85,
+}
+
+const CHIP_BUTTON_STYLE = {
+  border: 0,
+  padding: "0 4px",
+  background: "none",
+  color: "inherit",
+  font: "inherit",
+  cursor: "pointer",
+}
+
+/**
+ * Tell whether gene list shows chip row.
+ *
+ * Parameters:
+ * -----------
+ * enabled: boolean
+ *   Whether gene list allows several genes.
+ * selection: string[] | null
+ *   Selected genes.
+ *
+ * Returns:
+ * --------
+ * shown: boolean
+ *   True when several genes are allowed and at least one is selected.
+ */
+function showsGeneChips(enabled, selection) {
+  return !!enabled && Array.isArray(selection) && selection.length > 0
+}
+
+/**
+ * Height chip row takes from gene list's table.
+ *
+ * Parameters:
+ * -----------
+ * enabled: boolean
+ *   Whether gene list allows several genes.
+ * selection: string[] | null
+ *   Selected genes.
+ *
+ * Returns:
+ * --------
+ * height: number
+ *   Chip row height in pixels, or 0 when row is hidden.
+ */
+export function clxptGeneChipsHeight(enabled, selection) {
+  return showsGeneChips(enabled, selection) ? GENE_CHIPS_HEIGHT : 0
+}
+
+/**
+ * Row of selected genes above gene list's table, each with button removing
+ * it, plus Clear; list itself only shades selected rows.
+ *
+ * Plain function without hooks, so patch calls it directly. Each x uses
+ * list's own setter, which also colours cells by genes; Clear uses one that
+ * leaves colour encoding alone.
+ *
+ * Parameters:
+ * -----------
+ * props: object
+ *   enabled (boolean, several genes allowed), selection (string[] | null),
+ *   setSelection and clearSelection (functions), labels (Map of gene labels,
+ *   optional) and cleanId (function normalising gene ID for label lookup).
+ *
+ * Returns:
+ * --------
+ * row: React element | null
+ *   Chip row, or null when hidden.
+ */
+export function ClxptGeneChips({
+  enabled,
+  selection,
+  setSelection,
+  clearSelection,
+  labels,
+  cleanId,
+}) {
+  if (!showsGeneChips(enabled, selection)) return null
+  const chips = selection.map((gene) => {
+    const label = labels?.get(gene) || labels?.get(cleanId(gene)) || gene
+    const remaining = selection.filter((other) => other !== gene)
+    return h(
+      "span",
+      { key: gene, style: CHIP_STYLE, title: label },
+      label,
+      h(
+        "button",
+        {
+          type: "button",
+          style: CHIP_BUTTON_STYLE,
+          "aria-label": `Remove ${label} from selection`,
+          onClick: () => setSelection(remaining.length ? remaining : null),
+        },
+        "\u00d7",
+      ),
+    )
+  })
+  const clear = h(
+    "button",
+    {
+      key: "clear",
+      type: "button",
+      style: { ...CHIP_STYLE, ...CHIP_BUTTON_STYLE, padding: "0 8px" },
+      title: "Deselect all genes",
+      onClick: () => clearSelection(),
+    },
+    "Clear",
+  )
+  return h(
+    "div",
+    {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        height: GENE_CHIPS_HEIGHT,
+        overflowX: "auto",
+        whiteSpace: "nowrap",
+        boxSizing: "border-box",
+        padding: "0 4px",
+      },
+    },
+    clear,
+    ...chips,
+  )
 }

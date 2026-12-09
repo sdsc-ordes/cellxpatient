@@ -87,4 +87,30 @@ export const PATCHES = [
       "clxptAutoFill = useClxptAutoFill(gt), vt = Fc([",
     imports: ["useClxptAutoFill"],
   },
+  {
+    // Pass raw selection setter too, so Clear leaves colour encoding alone
+    // (ve: setter also switching encoding to genes, _: raw setter)
+    name: "gene chips clear",
+    find: "setGeneSelection: ve, setGeneFilter: Q,",
+    replace:
+      "setGeneSelection: ve, clxptClearSelection: () => _(null), setGeneFilter: Q,",
+  },
+  {
+    // Row of selected genes between search box and table (c: multi-select,
+    // s: selection, l: list's setter, t: props, o: labels, ZS: cleanFeatureId)
+    name: "gene chips",
+    find: 'placeholder: "Search", value: m, onChange: b }), ',
+    replace:
+      'placeholder: "Search", value: m, onChange: b }), ' +
+      "ClxptGeneChips({ enabled: c, selection: s, setSelection: l, " +
+      "clearSelection: t.clxptClearSelection, labels: o, cleanId: ZS }), ",
+    imports: ["ClxptGeneChips"],
+  },
+  {
+    // Shrink table by chip row height (c: multi-select, s: selection)
+    name: "gene chips height",
+    find: "height: n - 34 })] }) : null;",
+    replace: "height: n - 34 - clxptGeneChipsHeight(c, s) })] }) : null;",
+    imports: ["clxptGeneChipsHeight"],
+  },
 ]
