@@ -17,5 +17,19 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@vitessce/*"],
+              message:
+                "Import from 'vitessce' only: @vitessce/* packages bundle their own copies of shared dependencies, which breaks views (see docs/vitessce-documentation/vitessce-patches.md).",
+            },
+          ],
+        },
+      ],
+    },
   },
 ])

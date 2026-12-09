@@ -5,7 +5,7 @@ import {
   refreshSampleSetsFunction,
   withAppliedGroups,
 } from "./plugins/sampleSetsRefresh.js"
-import { sampleGroupBuilderPlugin } from "./plugins/sampleGroupBuilder.jsx"
+import { sampleGroupBuilderPlugin } from "./plugins/sampleGroupBuilderPlugin.js"
 import { tabsPlugin } from "./plugins/tabsPlugin.js"
 import { cellTypeCountsPlugin } from "./plugins/cellTypeCountsPlugin.js"
 import { setClxptMicronsPerUnit } from "../patches/helpers.js"

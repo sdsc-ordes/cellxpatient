@@ -9,6 +9,7 @@ root_dir := `git rev-parse --show-toplevel`
 flake_dir := root_dir / "tools/nix"
 output_dir := root_dir / ".output"
 build_dir := output_dir / "build"
+frontend_dir := root_dir / "frontend"
 
 # Import just modules
 mod nix "./tools/just/nix.just"
@@ -29,6 +30,11 @@ setup *args:
 format *args:
     "{{root_dir}}/tools/scripts/setup-config-files.sh"
     "{{root_dir}}/tools/scripts/format.sh" "$@"
+
+# Lint the frontend and backend
+[group('general')]
+lint *args:
+    cd "{{frontend_dir}}" && npm run lint
 
 # Run tests.
 [group('general')]

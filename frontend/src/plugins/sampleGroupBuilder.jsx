@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
 
-import {
-  CoordinationType,
-  DataType,
-  PluginViewType,
-  useCoordination,
-} from "vitessce"
+import { COORDINATION_TYPES } from "./sampleGroupBuilderConstants.js"
+
+import { DataType, useCoordination } from "vitessce"
 
 // Not exported by "vitessce": "view internals" patch exports them
 import {
@@ -18,15 +15,6 @@ import {
 import { REFRESH_SAMPLE_SETS, groupsFromLoader } from "./sampleSetsRefresh.js"
 
 const EMPTY_DRAFTS = { A: {}, B: {} }
-
-const COORDINATION_TYPES = [
-  CoordinationType.DATASET,
-  CoordinationType.OBS_TYPE,
-  CoordinationType.SAMPLE_TYPE,
-  CoordinationType.SAMPLE_SET_SELECTION,
-  CoordinationType.SAMPLE_SET_FILTER,
-  CoordinationType.SAMPLE_SET_COLOR,
-]
 
 function displayValue(value) {
   if (
@@ -208,7 +196,7 @@ export function SampleGroupBuilderSubscriber(props) {
   const [applyError, setApplyError] = useState(null)
 
   const [editingGroup, setEditingGroup] = useState("A")
-  const [selectedCategory, setSelectedCategory] = useState("")
+  const [chosenCategory, setSelectedCategory] = useState("")
 
   // Load sample-related data
   // (sampleEdges match sample id to cell id, sampleSets are sets of sample id)
@@ -246,18 +234,16 @@ export function SampleGroupBuilderSubscriber(props) {
   const categories = useMemo(
     () =>
       (sampleSets?.tree ?? []).filter((node) => node.name !== customSetName),
-    [sampleSets],
+    [customSetName, sampleSets],
   )
 
-  // Set initially first category as selected category in dropdown
-  useEffect(() => {
-    if (
-      categories.length > 0 &&
-      !categories.some((node) => node.name === selectedCategory)
-    ) {
-      setSelectedCategory(categories[0].name)
-    }
-  }, [categories, selectedCategory])
+  // Selected category in dropdown: the user's choice if it still exists,
+  // otherwise the first category
+  const selectedCategory = categories.some(
+    (node) => node.name === chosenCategory,
+  )
+    ? chosenCategory
+    : (categories[0]?.name ?? "")
 
   const categoryValues = useMemo(
     () =>
@@ -476,9 +462,3 @@ export function SampleGroupBuilderSubscriber(props) {
     </TitleInfo>
   )
 }
-
-export const sampleGroupBuilderPlugin = new PluginViewType(
-  "sampleGroupBuilder",
-  SampleGroupBuilderSubscriber,
-  COORDINATION_TYPES,
-)
