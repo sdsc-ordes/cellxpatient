@@ -76,6 +76,28 @@ injects its overflow: hidden later at same specificity, hence !important */
   overflow: auto !important;
 }
 
+/* Shown only while a panel is closed */
+.clxpt-restore-panels {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1200;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  background: #333;
+  color: #eee;
+  font: 14px var(--sans);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.clxpt-restore-panels:hover,
+.clxpt-restore-panels:focus-visible {
+  outline: none;
+  background: #444;
+}
+
 #root {
   text-align: center;
   display: flex;
