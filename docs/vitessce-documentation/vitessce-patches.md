@@ -71,3 +71,8 @@ a feature, and a readable string to search for after an upgrade.
   a gene change), because its drawing effect did not depend on the sample set
   colours, which arrive after the selection. The effect now redraws when they
   arrive. Search for `Sample Group`, just above the snippet.
+- **scatterplot set legend** (bug fix): a scatterplot (such as the UMAP)
+  coloured by cell sets shows a legend of the selected sets, as the spatial view
+  does. Vitessce gave the scatterplot's legend no set colours, so it showed no
+  set legend at all. Search for `Contour percentile legend`, just below the
+  snippet.

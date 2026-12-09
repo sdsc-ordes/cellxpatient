@@ -36,4 +36,11 @@ export const PATCHES = [
     find: '    a,\n    w,\n    b\n  ]), H("svg", { ref: E,',
     replace: '    a,\n    w,\n    b,\n    l\n  ]), H("svg", { ref: E,',
   },
+  {
+    // Give scatterplot legend set colours, as spatial view's legend has (F:
+    // obsSetSelection, $: obsSetColor, Ec: expression extents)
+    name: "scatterplot set legend",
+    find: "    obsSetSelection: F,\n    extent: Ec,",
+    replace: "    obsSetSelection: F,\n    obsSetColor: $,\n    extent: Ec,",
+  },
 ]
