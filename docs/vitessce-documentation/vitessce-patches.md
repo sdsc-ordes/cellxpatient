@@ -87,3 +87,9 @@ a feature, and a readable string to search for after an upgrade.
 - **legend difference title** (bug fix): with the gene averaging set to
   Difference, legends were titled with the first gene only. They now read
   `<gene 1> - <gene 2>`. Search for `Mean of features`.
+- **layer rows inline** (bug fix): since Vitessce 4.2.2, a layer controller row
+  narrower than 450 pixels puts its opacity slider on a line of its own, which
+  doubles the height of a Spatial Layers panel 3 grid columns wide. Rows now
+  keep the slider beside the label down to 300 pixels. Narrower panels, such as
+  the 2 columns of the Xenium example, still wrap. Search for
+  `@container (max-width:`.

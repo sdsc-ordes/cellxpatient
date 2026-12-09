@@ -10,6 +10,9 @@
 // Height of one gene row in dot plot, in pixels
 const DOT_PLOT_ROW_HEIGHT = 20
 
+// Layer controller row width below which slider moves under label, in pixels
+const LAYER_ROW_WRAP_WIDTH = 300
+
 export const PATCHES = [
   {
     // Internals for plugins (Ua useLoaders, jg useMatchingLoader, JD
@@ -58,5 +61,12 @@ export const PATCHES = [
     replace:
       ': Fe = "Mean of features" : $ === "difference" && Ke?.length === 2' +
       ' ? Fe = Ke.join(" - ") : Fe = Ke?.[0];',
+  },
+  {
+    // Keep slider beside label in narrow layer panels instead of below it
+    // (BFr: CHANNEL_ROW_WRAP_WIDTH)
+    name: "layer rows inline",
+    find: "BFr = 450, kQe = ",
+    replace: `BFr = ${LAYER_ROW_WRAP_WIDTH}, kQe = `,
   },
 ]
