@@ -71,6 +71,15 @@ a feature, and a readable string to search for after an upgrade.
   above it. Importing from `@vitessce/*` packages instead would load a second
   copy of Vitessce, whose internals do not share state with the first.
 
+#### Loading
+
+- **queries never stale** (bug fix): Vitessce treated loaded data as stale at
+  once, so a view shown later, such as the other plot of a tab view, loaded the
+  data again and every view sharing it flashed its loading indicator, although
+  nothing was downloaded. Loaded data is now kept for the whole visit, except
+  data unused for 10 minutes, and failed loads are still retried. Search for
+  `refetchOnWindowFocus`.
+
 #### Display
 
 - **dot plot height** (bug fix): the dot plot grows taller with each selected

@@ -29,6 +29,14 @@ export const PATCHES = [
       "pl as useReady, eg as useUrls, qA as mergeObsSets,\n  SUt as $,",
   },
   {
+    // Served data never changes: views mounted later (tab switch) reuse
+    // loaded queries instead of refetching and flashing loading state;
+    // failed ones retry on mount, unused kept 10 min for gene changes
+    name: "queries never stale",
+    find: "refetchOnWindowFocus: !1,",
+    replace: "refetchOnWindowFocus: !1, staleTime: 1 / 0, gcTime: 6e5,",
+  },
+  {
     // Grow plot with gene count so circles do not overlap (C: plot data)
     name: "dot plot height",
     find: "T = n ? Xc(s - w - _ - 50, 10, 1 / 0) :",
