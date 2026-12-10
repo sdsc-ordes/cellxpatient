@@ -71,3 +71,31 @@ a feature, and a readable string to search for after an upgrade.
   a gene change), because its drawing effect did not depend on the sample set
   colours, which arrive after the selection. The effect now redraws when they
   arrive. Search for `Sample Group`, just above the snippet.
+- **scatterplot set legend** (bug fix): a scatterplot (such as the UMAP)
+  coloured by cell sets shows a legend of the selected sets, as the spatial view
+  does. Vitessce gave the scatterplot's legend no set colours, so it showed no
+  set legend at all. Search for `Contour percentile legend`, just below the
+  snippet.
+- **scatterplot legend extent** (bug fix): with several genes selected and the
+  gene averaging set to one gene or to Difference, the scatterplot legend and
+  its colour range slider read 0 to 1 whatever the values. The scatterplot
+  combines the genes before measuring their range, so it has one range, but its
+  legend looked that range up by gene position. The legend now gets that one
+  range, as the spatial view's legend does. Point colours were already right.
+  Search for `Contour percentile legend`, just below the snippet, which follows
+  **scatterplot set legend**.
+- **legend difference title** (bug fix): with the gene averaging set to
+  Difference, legends were titled with the first gene only. They now read
+  `<gene 1> - <gene 2>`. Search for `Mean of features`.
+- **layer rows inline** (bug fix): since Vitessce 4.2.2, a layer controller row
+  narrower than 450 pixels puts its opacity slider on a line of its own, which
+  doubles the height of a Spatial Layers panel 3 grid columns wide. Rows now
+  keep the slider beside the label down to 300 pixels. Narrower panels, such as
+  the 2 columns of the Xenium example, still wrap. Search for
+  `@container (max-width:`.
+- **layer header spacer** (bug fix): the empty cell after the image layer's
+  visibility button, new in Vitessce 4.2.2, keeps at least 44 pixels, more than
+  one column of a narrow panel. With **layer rows inline**, the row then
+  overflows and the expand button wraps onto a line of its own. Without the
+  minimum, the cell follows the 12-column grid, as in Vitessce 4.0. Search for
+  `minWidth: "44px"`.

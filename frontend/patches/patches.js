@@ -10,6 +10,9 @@
 // Height of one gene row in dot plot, in pixels
 const DOT_PLOT_ROW_HEIGHT = 20
 
+// Layer controller row width below which slider moves under label, in pixels
+const LAYER_ROW_WRAP_WIDTH = 300
+
 export const PATCHES = [
   {
     // Internals for plugins (Ua useLoaders, jg useMatchingLoader, JD
@@ -35,5 +38,42 @@ export const PATCHES = [
     name: "violin sample set colours",
     find: '    a,\n    w,\n    b\n  ]), H("svg", { ref: E,',
     replace: '    a,\n    w,\n    b,\n    l\n  ]), H("svg", { ref: E,',
+  },
+  {
+    // Give scatterplot legend set colours, as spatial view's legend has (F:
+    // obsSetSelection, $: obsSetColor, Ec: expression extents)
+    name: "scatterplot set legend",
+    find: "    obsSetSelection: F,\n    extent: Ec,",
+    replace: "    obsSetSelection: F,\n    obsSetColor: $,\n    extent: Ec,",
+  },
+  {
+    // Scatterplot aggregates genes before taking extents, so its legend must
+    // get one extent, as spatial legends do; after set legend (Ec: extents)
+    name: "scatterplot legend extent",
+    find: "    extent: Ec,\n    missing: ja,",
+    replace: "    extent: Ec?.[0],\n    missing: ja,",
+  },
+  {
+    // Title difference of two genes with both names, not first one only ($:
+    // strategy, Ke: gene labels)
+    name: "legend difference title",
+    find: ': Fe = "Mean of features" : Fe = Ke?.[0];',
+    replace:
+      ': Fe = "Mean of features" : $ === "difference" && Ke?.length === 2' +
+      ' ? Fe = Ke.join(" - ") : Fe = Ke?.[0];',
+  },
+  {
+    // Keep slider beside label in narrow layer panels instead of below it
+    // (BFr: CHANNEL_ROW_WRAP_WIDTH)
+    name: "layer rows inline",
+    find: "BFr = 450, kQe = ",
+    replace: `BFr = ${LAYER_ROW_WRAP_WIDTH}, kQe = `,
+  },
+  {
+    // Inline image header spacer follows 12-column grid; 44 px minimum
+    // overflows narrow panels and wraps expand button (SFr: channelSpacerCellSx)
+    name: "layer header spacer",
+    find: 'SFr = { flexShrink: 0, minWidth: "44px" }',
+    replace: "SFr = {}",
   },
 ]
