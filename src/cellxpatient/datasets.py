@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import anndata as ad
 import pandas as pd
@@ -56,10 +56,24 @@ def get_valid_dataset_path(
 
 def check_data_path_consistency(
     zarr_path: Path,
-    data_paths: list[str]
+    options: dict[str,Any],
+    comparison: dict[str,Any],
+    table_path: str = ""
 ) -> None:
 
     root = zarr.open_group(zarr_path, mode="r")
+
+    data_paths = []
+    for option_name, option in options.items():
+        if "path" in option_name:
+            if isinstance(option, str):
+                data_paths.append(option)
+            else:
+                data_paths.extend(option)
+
+    if comparison:
+        sample_col = comparison.get("sample_id_col", SAMPLE_ID_DEFAULT)
+        data_paths += [f"{table_path}obs/{c}" for c in [sample_col, *comparison.get("sample_grouping_cols", [])]]
 
     # Report on all missing or wrong paths at once
     missing = []
@@ -70,7 +84,22 @@ def check_data_path_consistency(
             missing.append(path)
     if missing:
         raise DatasetError(
-            f"Referenced data paths in template not found in {zarr_path.name}: {','.join(missing)}"
+            f"Referenced data paths in template not found in {zarr_path.name}: {', '.join(missing)}"
+        )
+
+
+def check_sample_level(
+    obs: pd.DataFrame,
+    sample_col: str,
+    grouping_cols: set[str]
+) -> None:
+    # Check that each sample has one possible value (NaN or else) per grouping column.
+    per_sample = obs.groupby(sample_col, observed=True)[grouping_cols].nunique(dropna=False)
+    varying = [c for c in grouping_cols if (per_sample[c] > 1).any()]
+    if varying:
+        raise DatasetError(
+            f"Grouping columns vary within a sample: {', '.join(varying)}. " +
+            "Only sample-level metadata can be used for grouping."
         )
 
 
@@ -79,11 +108,6 @@ def get_dataset_data(
     defaults: dict[str, Any]
 ) -> dict[str, Any]:
     return {**defaults, **dataset_data}
-
-
-def read_anndata_obs(zarr_path: Path) -> pd.DataFrame:
-    adata = ad.read_zarr(zarr_path)
-    return cast(pd.DataFrame, adata.obs)
 
 
 def build_data_url(path: Path) -> str:
@@ -101,6 +125,7 @@ def write_sample_sets(
 ):
     columns_subset = [*sample_categories, sample_id]
     samples_metadata = pd.DataFrame(adata_obs[columns_subset].copy())
+    check_sample_level(samples_metadata, sample_id, sample_categories)
     samples_metadata = samples_metadata.drop_duplicates(
         subset=sample_id).set_index(sample_id)
     samples_metadata.to_csv(samples_path)
@@ -159,20 +184,9 @@ def add_anndata_dataset(
 
     options = get_dataset_data(dataset.get("data", {}), ANNDATA_DEFAULTS)
     adata_path = get_valid_dataset_path(dataset)
-
-    data_paths = []
-    for path_name in options:
-        if "path" in path_name:
-            if isinstance(options[path_name], str):
-                data_paths.append(options[path_name])
-            else:
-                data_paths.append(*options[path_name])
-
     comparison = dataset.get("sample_comparison", {})
-    if comparison:
-        sample_col = comparison.get("sample_id_col", SAMPLE_ID_DEFAULT)
-        data_paths += [f"obs/{c}" for c in [sample_col, *comparison.get("sample_grouping_cols", [])]]
-    check_data_path_consistency(adata_path, data_paths)
+
+    check_data_path_consistency(adata_path, options, comparison)
 
     # Add datasets to the widget (dataset = container for file per data type)
     vit_dataset = vc.add_dataset(
@@ -207,7 +221,8 @@ def add_spatial_dataset(
 
     options = get_dataset_data(dataset.get("data", {}), SPATIALDATA_DEFAULTS)
     spatialzarr_path = get_valid_dataset_path(dataset)
-    obs_seg_paths = options.pop("obs_seg_paths")
+    comparison_metadata = dataset.get("sample_comparison", {})
+    check_data_path_consistency(spatialzarr_path, options, comparison_metadata, table_path="tables/table/")
 
     # Add datasets to the widget (dataset = container for file per data type)
     vitessce_dataset = vc.add_dataset(
@@ -225,6 +240,7 @@ def add_spatial_dataset(
         )
     )
 
+    obs_seg_paths = options.pop("obs_seg_paths")
     for seg_path in obs_seg_paths:
         url = f"{DATA_URL}/{spatialzarr_path.relative_to(DATA_DIR).as_posix()}"
         if 'cell' in seg_path:
@@ -244,7 +260,6 @@ def add_spatial_dataset(
             options={"path": seg_path}
         )
 
-    comparison_metadata = dataset.get("sample_comparison", {})
     if comparison_metadata:
         comparison_files = prepare_comparison_metadata(
             spatialzarr_path / "tables" / "table", comparison_metadata)
