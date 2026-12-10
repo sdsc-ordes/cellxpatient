@@ -37,6 +37,7 @@ build-backend = "hatchling.build"
 testpaths = ["tests"]
 filterwarnings = [
     "ignore:Extra installs are necessary to use widgets:UserWarning",
+    "ignore:The 'future\\.infer_string' option is deprecated:Warning:anndata\\._io\\.specs\\.methods",
 ]
 
 [tool.hatch.build.targets.wheel]
