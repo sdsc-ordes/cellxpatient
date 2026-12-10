@@ -12,7 +12,8 @@ from scipy.sparse import (
     csc_matrix,
     issparse,
 )
-from spatialdata.models import Image2DModel
+from spatialdata import SpatialData
+from spatialdata.models import Image2DModel, TableModel
 from spatialdata.transformations.transformations import Identity
 from spatialdata_io import xenium
 from spatialdata_io._constants._constants import XeniumKeys
@@ -257,6 +258,176 @@ def lazily_load_morpho_focus(
     )
 
 
+# Function to point table at segmentation element that was written
+def retarget_table_region(sdata: SpatialData, region: str) -> None:
+    """
+    Repoint table's annotated region at element held by store.
+
+    Xenium reader annotates table against 'cell_labels' even when that raster
+    mask is not loaded, as here where polygon boundaries are used instead.
+    SpatialData tools join table to segmentations through region name, so
+    dangling reference leaves table unlinked from cell boundaries.
+
+    Parameters:
+    -----------
+    sdata: spatialdata.SpatialData
+      Object whose table should be repointed.
+    region: str
+      Name of element annotated by table.
+
+    Returns:
+    --------
+    None
+    """
+    table = sdata.tables["table"]
+    table.obs["region"] = pd.Categorical([region] * table.n_obs)
+    TableModel.parse(
+        table,
+        region=region,
+        region_key="region",
+        instance_key="cell_id",
+        overwrite_metadata=True,
+    )
+
+
+# Function to index nucleus polygons by cell they belong to
+def reindex_nucleus_boundaries(sdata: SpatialData) -> int:
+    """
+    Replace nucleus boundaries' positional index with their cell id.
+
+    Xenium reader leaves nuclei on meaningless integer range with cell id in
+    ordinary column, so parquet records '__index_level_0__' as index column.
+    Vitessce reads that metadata for its obs index whenever file def carries no
+    tablePath, which is how segmentations are served, so ids there must mean
+    something. Cells are already indexed by cell id, so this mirrors them.
+
+    Index is deliberately left non-unique: cells carrying several nucleus
+    polygons repeat their id, and dropping those polygons would lose real data.
+
+    Parameters:
+    -----------
+    sdata: spatialdata.SpatialData
+      Object whose 'nucleus_boundaries' element is reindexed in place.
+
+    Returns:
+    --------
+    n_duplicated: int
+      Number of nuclei whose cell id is shared with another nucleus.
+    """
+    nuclei = sdata.shapes["nucleus_boundaries"]
+
+    # Assigned in place: set_index returns new frame, losing transform in .attrs
+    nuclei.index = pd.Index(nuclei["cell_id"])
+    del nuclei["cell_id"]
+
+    return int(nuclei.index.duplicated().sum())
+
+
+# Function to remove cells without any detected transcript
+def drop_empty_cells(sdata: SpatialData) -> int:
+    """
+    Drop cells with no counts from table and from cell and nucleus boundaries.
+
+    Xenium Ranger reports them as empty cells and leaves them out of its UMAP
+    and clustering; they carry no expression for any view, and some are
+    segmentation artefacts (isolated or duplicated nuclei). Boundaries must
+    lose them too, as cell polygons take table ids by position.
+
+    Parameters:
+    -----------
+    sdata: spatialdata.SpatialData
+      Object with 'table' and boundaries indexed by cell id, edited in place.
+
+    Returns:
+    --------
+    n_dropped: int
+      Number of cells removed.
+    """
+    table = sdata.tables["table"]
+    empty = np.asarray(table.X.sum(axis=1)).ravel() == 0
+    n_dropped = int(empty.sum())
+    if n_dropped == 0:
+        return 0
+
+    sdata.tables["table"] = table[~empty].copy()
+    kept_ids = sdata.tables["table"].obs["cell_id"]
+    for name in ("cell_boundaries", "nucleus_boundaries"):
+        if name in sdata.shapes:
+            shapes = sdata.shapes[name]
+            # Boolean selection keeps transform stored in .attrs
+            sdata.shapes[name] = shapes[shapes.index.isin(kept_ids)]
+
+    return n_dropped
+
+
+# Function to attach Xenium Ranger graph clusters as cell sets
+def add_clusters(table: ad.AnnData, csv_path: Path) -> int:
+    """
+    Attach Xenium Ranger cluster labels to SpatialData table as categories.
+
+    Cells missing from clustering are labelled 'Unassigned' rather than left
+    as NaN, which turns labels into floats and shows as 'NaN' set in viewer.
+    Categories keep numeric cluster order.
+
+    Parameters:
+    -----------
+    table: anndata.AnnData
+      Table element of SpatialData object, with 'cell_id' obs column.
+    csv_path: pathlib.Path
+      Path to Xenium Ranger's clusters.csv (barcode index, integer 'Cluster').
+
+    Returns:
+    --------
+    n_unassigned: int
+      Number of cells without cluster.
+    """
+    clusters = pd.read_csv(csv_path, index_col=0)["Cluster"]
+    categories = [str(c) for c in sorted(clusters.unique())]
+    mapped = table.obs["cell_id"].map(clusters.astype(str))
+    n_unassigned = int(mapped.isna().sum())
+    if n_unassigned:
+        categories.append("Unassigned")
+    table.obs["clusters"] = pd.Categorical(
+        mapped.fillna("Unassigned"), categories=categories
+    )
+
+    return n_unassigned
+
+
+# Function to make integer obs columns loadable as viewer metrics
+def downcast_int64_obs(table: ad.AnnData) -> list[str]:
+    """
+    Rewrite int64 obs columns as int32 when their values fit.
+
+    Zarr reader in viewer returns int64 as BigInt64Array, which its obs column
+    loader cannot copy into Float32Array: load throws and every metric sharing
+    that file definition comes up blank. Xenium counts peak in low thousands.
+
+    Parameters:
+    -----------
+    table: anndata.AnnData
+      Table element whose obs columns are rewritten in place.
+
+    Returns:
+    --------
+    converted: list of str
+      Names of obs columns that were downcast.
+    """
+    info = np.iinfo("int32")
+    converted = []
+    for column in table.obs.columns:
+        values = table.obs[column]
+        if values.dtype != "int64":
+            continue
+        # Out-of-range column stays int64
+        if values.min() < info.min or values.max() > info.max:
+            continue
+        table.obs[column] = values.astype("int32")
+        converted.append(column)
+
+    return converted
+
+
 def prepare_xenium(
     source_path: Path, output_path: str | None, options: dict[str, Any]
 ) -> None:
@@ -276,6 +447,15 @@ def prepare_xenium(
         morphology_focus=False,
     )
 
+    retarget_table_region(sdata, "cell_boundaries")
+
+    if "nucleus_boundaries" in sdata.shapes:
+        n_duplicated = reindex_nucleus_boundaries(sdata)
+        print(f"Nuclei reindexed by cell id ({n_duplicated} duplicate ids)")
+
+    n_dropped = drop_empty_cells(sdata)
+    print(f"Dropped {n_dropped} cells without transcripts")
+
     # Add UMAP embeddings and cell clusters from Xenium output
     adata = sdata.tables["table"]
 
@@ -290,14 +470,14 @@ def prepare_xenium(
 
     clusters_path = options.get("clusters_path", None)
     if clusters_path is not None and Path(source_path, clusters_path).exists():
-        clusters = pd.read_csv(source_path / clusters_path, index_col=0)
-        clusters_full = pd.DataFrame(index=adata.obs["cell_id"])
-        clusters_full.loc[clusters.index, "Cluster"] = clusters.loc[
-            clusters.index, "Cluster"
-        ]
-        adata.obs["clusters"] = clusters_full["Cluster"]
+        n_unassigned = add_clusters(adata, source_path / clusters_path)
+        print(f"Clusters attached ({n_unassigned} cells unassigned)")
 
     handle_nullable_string_index(adata)
+
+    converted = downcast_int64_obs(adata)
+    if converted:
+        print(f"int64 obs downcast: {', '.join(converted)}")
 
     # Write X as sparse matrix
     make_sparse_matrix(adata)

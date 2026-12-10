@@ -195,6 +195,7 @@ def add_spatial_dataset(
             seg_type = "nucleus"
         else:
             seg_type = "cell"
+        # No tablePath: ids come from element's own index, not table by position
         _ = vitessce_dataset.add_file(
             file_type = "shapes.spatialdata.zarr",
             url=url,
@@ -202,10 +203,7 @@ def add_spatial_dataset(
                 "obsType": seg_type,
                 "fileUid": seg_type
             },
-            options={
-                "path": seg_path,
-                "tablePath": "tables/table"
-            }
+            options={"path": seg_path}
         )
 
     comparison_metadata = dataset.get("sample_comparison", {})
