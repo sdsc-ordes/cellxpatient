@@ -231,5 +231,25 @@
       "h": 2
     }
   ],
-  "initStrategy": "auto"
+  "initStrategy": "auto",
+  "clxptOptions": {
+    "setOrder": {
+      "Cell Type": [
+        "CD8-positive, alpha-beta T cell",
+        "Langerhans cell",
+        "T cell",
+        "endothelial cell",
+        "fibroblast",
+        "macrophage",
+        "mast cell",
+        "melanocyte",
+        "neutrophil",
+        "plasma cell",
+        "regulatory T cell",
+        "sebocyte",
+        "smooth muscle cell",
+        "unknown"
+      ]
+    }
+  }
 }
