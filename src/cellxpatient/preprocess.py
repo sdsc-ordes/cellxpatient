@@ -298,7 +298,7 @@ def reindex_nucleus_boundaries(sdata: SpatialData) -> int:
     Xenium reader leaves nuclei on meaningless integer range with cell id in
     ordinary column, so parquet records '__index_level_0__' as index column.
     Vitessce reads that metadata for its obs index whenever file def carries no
-    tablePath, which is how nuclei are served, so ids there must mean
+    tablePath, which is how segmentations are served, so ids there must mean
     something. Cells are already indexed by cell id, so this mirrors them.
 
     Index is deliberately left non-unique: cells carrying several nucleus
