@@ -56,6 +56,7 @@ reportAny = false
 reportUnknownMemberType = false
 reportUnknownVariableType = false
 reportUnknownArgumentType = false
+reportUnknownParameterType = false
 
 [tool.ruff]
 extend-include = ["*.ipynb"]
