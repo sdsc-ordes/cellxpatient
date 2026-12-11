@@ -24,6 +24,13 @@ The `vitessce` package is minified, so snippets hold short names (for example
 list below therefore gives a readable string to search for, which leads back to
 the code after an upgrade.
 
+A patch that needs more than a few words of code calls a function from
+[helpers.js](../../frontend/patches/helpers.js) instead: the patch lists the
+function names in `imports`, and the plugin imports them into each file the
+patch changes. Helper names start with `clxpt` (`Clxpt` for components), because
+they share that file's scope with Vitessce's own names. The dev server bundles
+the helpers with Vitessce, so restart it after editing `helpers.js`.
+
 The build stops with an error when a snippet matches more than once
 (`Vitessce patch '<name>' matches more than once`) or matches nowhere
 (`Vitessce patches not applied: <names>`), so an upgrade cannot silently drop a
@@ -99,3 +106,30 @@ a feature, and a readable string to search for after an upgrade.
   overflows and the expand button wraps onto a line of its own. Without the
   minimum, the cell follows the 12-column grid, as in Vitessce 4.0. Search for
   `minWidth: "44px"`.
+
+#### Interaction
+
+- **auto-fill** (feature): in the spatial view, cells are filled when they
+  switch to gene colouring, which needs filled cells to be readable, and go back
+  to outlines when they switch away (for example to cell sets). Ticking _Filled_
+  by hand still works in between. Uses `useClxptAutoFill` in `helpers.js`.
+  Search for `.SPATIAL_BETA]`: the snippet closes the segmentation channel
+  coordination list just below.
+- **gene chips** (feature): when several genes can be selected, the gene list
+  shows a row of the selected genes between its search box and its table, each
+  with a button that removes it, plus _Clear_, which deselects them all. The
+  table shrinks to make room. Uses `ClxptGeneChips` and `clxptGeneChipsHeight`
+  in `helpers.js`; three patches add the row (`gene chips`, search for
+  `placeholder: "Search"`), shrink the table (`gene chips height`, search for
+  `- 34 })] })`) and give _Clear_ the list's plain selection setter
+  (`gene chips clear`, search for `featureListContainer, children`). The plain
+  setter leaves the cells' colouring alone, whereas the list's own setter, used
+  by each chip's button, also switches the colouring to genes.
+- **set buttons** (feature): the Cell Sets toolbar gets _All_, which ticks every
+  set of the hierarchy last ticked (or the first one), as clicking its name
+  does, and _None_, which clears the selection, for which Vitessce has no
+  gesture. Uses `ClxptSetButtons` in `helpers.js`; three patches add the buttons
+  (`set buttons`, search for `.setOperationButtons, children:`), close the list
+  of toolbar children they open (`set buttons end`, at the end of the same
+  line), and pass the Cell Sets view's selection setter to its sets manager for
+  _None_ (`set buttons setter`, search for `"cellSetSelection", draggable`).

@@ -2,7 +2,8 @@
  * Patches applied to Vitessce's dist code by plugin.js.
  *
  * Each `find` must occur exactly once across `vitessce` dist files. Minified
- * names in `find` change with each Vitessce version. Document each patch in
+ * names in `find` change with each Vitessce version. Optional `imports` lists
+ * helpers.js functions that `replace` calls. Document each patch in
  * docs/vitessce-documentation/vitessce-patches.md, with readable string to
  * find it again after upgrade.
  */
@@ -75,5 +76,65 @@ export const PATCHES = [
     name: "layer header spacer",
     find: 'SFr = { flexShrink: 0, minWidth: "44px" }',
     replace: "SFr = {}",
+  },
+  {
+    // Fill cells while coloured by genes, outline them otherwise (gt:
+    // segmentation channel coordination)
+    name: "auto-fill",
+    find: "S, w, X.SEGMENTATION_LAYER, X.SEGMENTATION_CHANNEL), vt = Fc([",
+    replace:
+      "S, w, X.SEGMENTATION_LAYER, X.SEGMENTATION_CHANNEL), " +
+      "clxptAutoFill = useClxptAutoFill(gt), vt = Fc([",
+    imports: ["useClxptAutoFill"],
+  },
+  {
+    // Pass raw selection setter too, so Clear leaves colour encoding alone
+    // (ve: setter also switching encoding to genes, _: raw setter)
+    name: "gene chips clear",
+    find: "setGeneSelection: ve, setGeneFilter: Q,",
+    replace:
+      "setGeneSelection: ve, clxptClearSelection: () => _(null), setGeneFilter: Q,",
+  },
+  {
+    // Row of selected genes between search box and table (c: multi-select,
+    // s: selection, l: list's setter, t: props, o: labels, ZS: cleanFeatureId)
+    name: "gene chips",
+    find: 'placeholder: "Search", value: m, onChange: b }), ',
+    replace:
+      'placeholder: "Search", value: m, onChange: b }), ' +
+      "ClxptGeneChips({ enabled: c, selection: s, setSelection: l, " +
+      "clearSelection: t.clxptClearSelection, labels: o, cleanId: ZS }), ",
+    imports: ["ClxptGeneChips"],
+  },
+  {
+    // Shrink table by chip row height (c: multi-select, s: selection)
+    name: "gene chips height",
+    find: "height: n - 34 })] }) : null;",
+    replace: "height: n - 34 - clxptGeneChipsHeight(c, s) })] }) : null;",
+    imports: ["clxptGeneChipsHeight"],
+  },
+  {
+    // Pass Cell Sets' selection setter to sets manager, for None button (I:
+    // setObsSetSelection)
+    name: "set buttons setter",
+    find: "onCheckLevel: U, onNodeSetColor: Z,",
+    replace: "onCheckLevel: U, clxptSetObsSetSelection: I, onNodeSetColor: Z,",
+  },
+  {
+    // All and None ahead of set operation buttons; sets manager's own
+    // `setSelection` prop (s) is selection value, not setter (n: sets, B:
+    // onCheckLevel, t: props)
+    name: "set buttons",
+    find: ".setOperationButtons, children: ",
+    replace:
+      ".setOperationButtons, children: [...ClxptSetButtons({ sets: n, selection: s, onCheckLevel: B, " +
+      "setSelection: t.clxptSetObsSetSelection }), ",
+    imports: ["ClxptSetButtons"],
+  },
+  {
+    // Close children list opened by set buttons; key existing element
+    name: "set buttons end",
+    find: "hasCheckedSetsToComplement: V }) })] });",
+    replace: 'hasCheckedSetsToComplement: V }, "setOperations")] })] });',
   },
 ]

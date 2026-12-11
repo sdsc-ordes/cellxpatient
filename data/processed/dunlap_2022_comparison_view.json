@@ -187,7 +187,8 @@
       "w": 4,
       "h": 3,
       "props": {
-        "enableMultiSelect": true
+        "enableMultiSelect": true,
+        "requireShiftForMultiSelect": false
       }
     },
     {

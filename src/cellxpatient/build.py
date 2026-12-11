@@ -42,6 +42,15 @@ VIEW_MAPPING = {
     "status": cm.STATUS,
 }
 
+# Props every view of given type gets unless template overrides them; gene
+# list lets plain click add or remove gene from selection
+DEFAULT_PROPS = {
+    "feature_list": {
+        "enableMultiSelect": True,
+        "requireShiftForMultiSelect": False,
+    },
+}
+
 
 def load_template(
     path: Path,
@@ -101,7 +110,8 @@ def add_view(
             dataset=dataset,
         ).set_xywh(x, y, w, h)
 
-    if props is not None:
+    props = {**DEFAULT_PROPS.get(view_name, {}), **(props or {})}
+    if props:
         view = view.set_props(**props)
 
     return view
