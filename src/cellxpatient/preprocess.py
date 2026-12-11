@@ -14,12 +14,13 @@ from scipy.sparse import (
 )
 from spatialdata import SpatialData
 from spatialdata.models import Image2DModel, TableModel
+from spatialdata.transformations import get_transformation
 from spatialdata.transformations.transformations import Identity
 from spatialdata_io import xenium
 from spatialdata_io._constants._constants import XeniumKeys
 from tifffile import TiffFile, imread
 
-from cellxpatient.settings import DATA_DIR
+from cellxpatient.settings import CENTROIDS_KEY, DATA_DIR
 
 
 def write_with_backup(
@@ -360,6 +361,40 @@ def drop_empty_cells(sdata: SpatialData) -> int:
     return n_dropped
 
 
+# Function to store cell centroids in coordinates cell boundaries are drawn in
+def add_global_centroids(sdata: SpatialData, region: str) -> list[float]:
+    """
+    Copy table's cell centroids into obsm, transformed like region's polygons.
+
+    Vitessce's lasso and its crosshair for cells hovered in other views use
+    cell locations. Its AnnData loader applies no coordinate transform, while
+    its shapes loader applies element's transform to polygons, so centroids are
+    stored already transformed. Xenium writes them in microns, so transform is
+    read from region instead of assumed.
+
+    Parameters:
+    -----------
+    sdata: spatialdata.SpatialData
+      Object holding 'table' and shapes element it annotates, edited in place.
+    region: str
+      Name of that shapes element (e.g. 'cell_boundaries').
+
+    Returns:
+    --------
+    scale: list of float
+      x and y scale factors of transform, for logging.
+    """
+    table = sdata.tables["table"]
+    affine = get_transformation(sdata.shapes[region]).to_affine_matrix(
+        input_axes=("x", "y"), output_axes=("x", "y")
+    )
+    centroids = np.asarray(table.obsm["spatial"], dtype="float64")
+    homogeneous = np.column_stack([centroids, np.ones(len(centroids))])
+    table.obsm[CENTROIDS_KEY] = (homogeneous @ affine.T)[:, :2]
+
+    return [float(affine[0, 0]), float(affine[1, 1])]
+
+
 # Function to attach Xenium Ranger graph clusters as cell sets
 def add_clusters(table: ad.AnnData, csv_path: Path) -> int:
     """
@@ -455,6 +490,10 @@ def prepare_xenium(
 
     n_dropped = drop_empty_cells(sdata)
     print(f"Dropped {n_dropped} cells without transcripts")
+
+    # After dropping, so centroids follow kept cells
+    scale = add_global_centroids(sdata, "cell_boundaries")
+    print(f"Centroids scaled by {scale} into cell boundary coordinates")
 
     # Add UMAP embeddings and cell clusters from Xenium output
     adata = sdata.tables["table"]

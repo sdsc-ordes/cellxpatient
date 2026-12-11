@@ -64,6 +64,18 @@
             "featureType": "gene",
             "featureValueType": "expression"
           }
+        },
+        {
+          "fileType": "anndata.zarr",
+          "url": "/data/processed/0OE1_xenium_example.zarr/tables/table",
+          "options": {
+            "obsLocations": {
+              "path": "obsm/spatial_global"
+            }
+          },
+          "coordinationValues": {
+            "obsType": "cell"
+          }
         }
       ]
     }
