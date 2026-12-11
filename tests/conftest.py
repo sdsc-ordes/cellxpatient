@@ -120,7 +120,7 @@ def build_config(
 ) -> Callable[[Path], dict[str,Any]]:
     def _build(
         template_path: Path
-    ) -> tuple[dict[str,Any]]:
+    ) -> dict[str,Any]:
         config_path = build.build_config(template_path)
         with open(config_path, "r") as f:
             config = json.load(f)
