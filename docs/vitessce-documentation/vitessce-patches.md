@@ -15,9 +15,10 @@ snippet of Vitessce's distributed code with a changed version, as Vite reads it.
 - in the dev server (`npm run dev`, `just clxpt-dev`), through an esbuild
   plugin, because Vite pre-bundles dependencies with esbuild and its own plugins
   do not run there. The dev server re-bundles dependencies whenever the patch
-  list changes. This relies on Vite 7's `optimizeDeps.esbuildOptions`: when
-  upgrading Vite, check that the dev server still applies the patches (a missing
-  patch only makes the production build fail).
+  list or `plugin.js` changes. This relies on Vite 7's
+  `optimizeDeps.esbuildOptions`: when upgrading Vite, check that the dev server
+  still applies the patches (a missing patch only makes the production build
+  fail).
 
 The `vitessce` package is minified, so snippets hold short names (for example
 `Ua` or `Ha`) that change with each Vitessce release. Each entry in the patch
@@ -28,8 +29,10 @@ A patch that needs more than a few words of code calls a function from
 [helpers.js](../../frontend/patches/helpers.js) instead: the patch lists the
 function names in `imports`, and the plugin imports them into each file the
 patch changes. Helper names start with `clxpt` (`Clxpt` for components), because
-they share that file's scope with Vitessce's own names. The dev server bundles
-the helpers with Vitessce, so restart it after editing `helpers.js`.
+they share that file's scope with Vitessce's own names. The dev server keeps the
+helpers out of its Vitessce bundle and serves them as source like the other
+frontend scripts, so editing `helpers.js` reloads the page (see
+patchVitessceDeps() in [plugin.js](frontend/patches/plugin.js)).
 
 The build stops with an error when a snippet matches more than once
 (`Vitessce patch '<name>' matches more than once`) or matches nowhere
