@@ -215,6 +215,7 @@ def add_coordination_space(
     coordination_space: dict[str, Any],
     views: dict[str, dict[str, VitessceConfigView]],
     vitessce_datasets: dict[str, VitessceConfigDataset],
+    earlier_scopes: dict[str, VitessceConfigCoordinationScope],
 ) -> dict[str, VitessceConfigCoordinationScope]:
 
     # Define views to link per dataset
@@ -247,10 +248,11 @@ def add_coordination_space(
                 if layer_name == "image_layer":
                     add_image_layer_coordination(vc, views_to_link, layer_data["values"])
                 if layer_name == "segmentation_layer":
+                    # Channels also inherit scopes of spaces listed earlier
                     layers = {
                         channel : resolve_layer_values(
                             layer_data[channel],
-                            scopes
+                            {**earlier_scopes, **scopes}
                         ) for channel in ["cell_channel", "nucleus_channel"] if channel in layer_data
                     }
                     add_segmentation_layer_coordination(vc, dataset_uid, views_to_link, layers)
@@ -283,8 +285,10 @@ def build_config(
 
     # Coordinate views across datasets
     coordination_scopes: dict[str, dict[str, Any]] = {}
+    earlier_scopes: dict[str, VitessceConfigCoordinationScope] = {}
     for space_name, coordination_space in template["coordination"].items():
-        coordination_scopes[space_name] = add_coordination_space(vc, coordination_space, views_per_dataset, vitessce_datasets)
+        coordination_scopes[space_name] = add_coordination_space(vc, coordination_space, views_per_dataset, vitessce_datasets, earlier_scopes)
+        earlier_scopes.update(coordination_scopes[space_name])
 
     config_dict = vc.to_dict(base_url=DATA_URL)
 

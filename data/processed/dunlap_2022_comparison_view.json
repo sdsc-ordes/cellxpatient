@@ -88,7 +88,10 @@
       "A": "expression"
     },
     "featureSelection": {
-      "A": []
+      "A": null
+    },
+    "obsColorEncoding": {
+      "A": "cellSetSelection"
     },
     "sampleType": {
       "A": "sample"
@@ -98,6 +101,9 @@
     },
     "sampleSetFilter": {
       "A": []
+    },
+    "featureAggregationStrategy": {
+      "A": "mean"
     }
   },
   "layout": [
@@ -109,13 +115,14 @@
         "featureType": "A",
         "featureValueType": "A",
         "featureSelection": "A",
+        "obsColorEncoding": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A"
       },
       "x": 0,
       "y": 0,
-      "w": 4,
+      "w": 3,
       "h": 4
     },
     {
@@ -127,14 +134,19 @@
         "featureType": "A",
         "featureValueType": "A",
         "featureSelection": "A",
+        "obsColorEncoding": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
-        "sampleSetFilter": "A"
+        "sampleSetFilter": "A",
+        "featureAggregationStrategy": "A"
       },
-      "x": 4,
+      "x": 3,
       "y": 0,
-      "w": 4,
-      "h": 4
+      "w": 7,
+      "h": 4,
+      "props": {
+        "title": "UMAP"
+      }
     },
     {
       "component": "obsSets",
@@ -144,14 +156,16 @@
         "featureType": "A",
         "featureValueType": "A",
         "featureSelection": "A",
+        "obsColorEncoding": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
-        "sampleSetFilter": "A"
+        "sampleSetFilter": "A",
+        "featureAggregationStrategy": "A"
       },
-      "x": 8,
-      "y": 0,
-      "w": 4,
-      "h": 4
+      "x": 10,
+      "y": 2,
+      "w": 2,
+      "h": 2
     },
     {
       "component": "dotPlot",
@@ -161,6 +175,7 @@
         "featureType": "A",
         "featureValueType": "A",
         "featureSelection": "A",
+        "obsColorEncoding": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A"
@@ -168,7 +183,10 @@
       "x": 0,
       "y": 4,
       "w": 8,
-      "h": 3
+      "h": 2,
+      "props": {
+        "title": "Mean Expression by Cell Set"
+      }
     },
     {
       "component": "featureList",
@@ -178,37 +196,19 @@
         "featureType": "A",
         "featureValueType": "A",
         "featureSelection": "A",
+        "obsColorEncoding": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
-        "sampleSetFilter": "A"
+        "sampleSetFilter": "A",
+        "featureAggregationStrategy": "A"
       },
-      "x": 8,
-      "y": 4,
-      "w": 4,
-      "h": 3,
+      "x": 10,
+      "y": 0,
+      "w": 2,
+      "h": 2,
       "props": {
         "enableMultiSelect": true,
         "requireShiftForMultiSelect": false
-      }
-    },
-    {
-      "component": "heatmap",
-      "coordinationScopes": {
-        "dataset": "A",
-        "obsType": "A",
-        "featureType": "A",
-        "featureValueType": "A",
-        "featureSelection": "A",
-        "sampleType": "A",
-        "sampleSetSelection": "A",
-        "sampleSetFilter": "A"
-      },
-      "x": 6,
-      "y": 7,
-      "w": 6,
-      "h": 3,
-      "props": {
-        "transpose": true
       }
     },
     {
@@ -219,18 +219,17 @@
         "featureType": "A",
         "featureValueType": "A",
         "featureSelection": "A",
+        "obsColorEncoding": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
-        "sampleSetFilter": "A"
+        "sampleSetFilter": "A",
+        "featureAggregationStrategy": "A"
       },
-      "x": 0,
-      "y": 7,
-      "w": 6,
-      "h": 3
+      "x": 8,
+      "y": 4,
+      "w": 4,
+      "h": 2
     }
   ],
-  "initStrategy": "auto",
-  "app": {
-    "height": 1600
-  }
+  "initStrategy": "auto"
 }

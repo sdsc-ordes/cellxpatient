@@ -1,10 +1,6 @@
 name: Dunlap 2022 scRNA dataset
 description: Investigation of comparison plots at patient/sample metadata
 
-custom:
-  app:
-    height: 1600
-
 # Add all datasets to be used
 datasets:
   dunlap_2022:
@@ -24,41 +20,38 @@ views:
     datasets:
       - dunlap_2022
     grid_xywh:
-      [0, 0, 4, 4]
+      [0, 0, 3, 4]
 
   scatterplot:
     datasets:
       - dunlap_2022
-    grid_xywh: [4, 0, 4, 4]
+    grid_xywh: [3, 0, 7, 4]
+    props:
+      title: UMAP
 
   obs_sets:
     datasets:
       - dunlap_2022
-    grid_xywh: [8, 0, 4, 4]
+    grid_xywh: [10, 2, 2, 2]
 
   dotplot:
     datasets:
       - dunlap_2022
-    grid_xywh: [0, 4, 8, 3]
+    grid_xywh: [0, 4, 8, 2]
+    props:
+      title: Mean Expression by Cell Set
 
   feature_list:
     datasets:
       - dunlap_2022
-    grid_xywh: [8, 4, 4, 3]
+    grid_xywh: [10, 0, 2, 2]
     props:
       enableMultiSelect: true
-
-  heatmap:
-    datasets:
-      - dunlap_2022
-    grid_xywh: [6, 7, 6, 3]
-    props:
-      transpose: true
 
   violin:
     datasets:
       - dunlap_2022
-    grid_xywh: [0, 7, 6, 3]
+    grid_xywh: [8, 4, 4, 2]
 
 coordination:
   # Coordination spaces define shared elements (e.g. coloring) that should be coordinated
@@ -69,7 +62,6 @@ coordination:
     views:
       - scatterplot
       - violin
-      - heatmap
       - obs_sets
       - dotplot
       - feature_list
@@ -78,7 +70,21 @@ coordination:
       obsType: cell
       featureType: gene
       featureValueType: expression
-      featureSelection: []
+      featureSelection: null
+      obsColorEncoding: cellSetSelection
       sampleType: sample
       sampleSetSelection: []
       sampleSetFilter: []
+
+  # Dot plot left out: dot click writes its gene into strategy for all linked
+  # views
+  aggregation:
+    datasets:
+      - dunlap_2022
+    views:
+      - scatterplot
+      - obs_sets
+      - feature_list
+      - violin
+    values:
+      featureAggregationStrategy: mean
