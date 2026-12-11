@@ -65,7 +65,7 @@ def check_data_path_consistency(
 
     data_paths = []
     for option_name, option in options.items():
-        if "path" in option_name:
+        if option is not None and "path" in option_name:
             if isinstance(option, str):
                 data_paths.append(option)
             else:
@@ -91,7 +91,7 @@ def check_data_path_consistency(
 def check_sample_level(
     obs: pd.DataFrame,
     sample_col: str,
-    grouping_cols: set[str]
+    grouping_cols: list[str]
 ) -> None:
     # Check that each sample has one possible value (NaN or else) per grouping column.
     per_sample = obs.groupby(sample_col, observed=True)[grouping_cols].nunique(dropna=False)
@@ -120,7 +120,7 @@ def build_data_url(path: Path) -> str:
 def write_sample_sets(
     adata_obs: pd.DataFrame,
     sample_id: str,
-    sample_categories: set[str],
+    sample_categories: list[str],
     samples_path: Path
 ):
     columns_subset = [*sample_categories, sample_id]
