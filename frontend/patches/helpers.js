@@ -59,8 +59,9 @@ export function useClxptAutoFill(channelCoordination) {
   })
 }
 
-// Chip row height, including margins; virtualised table below needs it
-const GENE_CHIPS_HEIGHT = 30
+// Chip row height, including margins, 3 px gap and thin scrollbar (10 px in
+// Chrome); virtualised table below needs it
+const GENE_CHIPS_HEIGHT = 39
 
 const CHIP_STYLE = {
   display: "inline-flex",
@@ -186,12 +187,15 @@ export function ClxptGeneChips({
     {
       style: {
         display: "flex",
-        alignItems: "center",
+        // Chips at top, so scrollbar fills space below instead of covering them
+        alignItems: "flex-start",
         height: GENE_CHIPS_HEIGHT,
         overflowX: "auto",
+        overflowY: "hidden",
+        scrollbarWidth: "thin",
         whiteSpace: "nowrap",
         boxSizing: "border-box",
-        padding: "0 4px",
+        padding: "4px 4px 0",
       },
     },
     clear,
