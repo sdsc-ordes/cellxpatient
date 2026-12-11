@@ -367,5 +367,8 @@
       "h": 4
     }
   ],
-  "initStrategy": "auto"
+  "initStrategy": "auto",
+  "clxptOptions": {
+    "micronsPerUnit": 0.2125
+  }
 }
