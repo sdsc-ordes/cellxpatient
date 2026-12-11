@@ -22,8 +22,7 @@ dependencies = [
 dev = [
     "ruff",
     "httpx2",
-    "pytest>=8.4.2",
-    "pytest-mock"
+    "pytest>=8.4.2"
 ]
 
 [project.scripts]
