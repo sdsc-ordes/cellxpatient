@@ -20,17 +20,19 @@ import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
+import { normalizePath } from "vite"
 import { PATCHES } from "./patches.js"
 
 const TARGET = /[\\/]node_modules[\\/]vitessce[\\/]dist[\\/][^\\/]+\.js$/
 
 const HELPERS = fileURLToPath(new URL("./helpers.js", import.meta.url))
 
-// Changes with patch list and helpers, so dev server re-bundles dependencies
-// after restart
+// Changes with patch list, so dev server re-bundles dependencies on edit.
+// Helpers stay out of pre-bundle (see patchVitessceDeps); if they are ever
+// bundled again, hash them here too
 const PATCHES_HASH = createHash("sha256")
   .update(JSON.stringify(PATCHES))
-  .update(readFileSync(HELPERS))
+  .update(readFileSync(fileURLToPath(import.meta.url)))
   .digest("hex")
   .slice(0, 8)
 
@@ -86,28 +88,45 @@ function checkAllApplied(applied) {
 }
 
 /**
- * Vite plugin patching Vitessce in `vite build`.
+ * Vite plugins patching Vitessce in `vite build`, and reloading dev page
+ * when helpers change.
+ *
+ * Dev server pre-bundles Vitessce once, importing helpers as source (see
+ * patchVitessceDeps). Fast Refresh after helper edit would re-run app code
+ * against cached Vitessce, still holding old helpers, so page reloads.
  *
  * Returns:
  * --------
- * plugin: object
- *   Vite plugin.
+ * plugins: object[]
+ *   Vite plugins.
  */
 export function patchVitessce() {
   const applied = new Set()
-  return {
-    name: "patch-vitessce",
-    enforce: "pre",
-    apply: "build",
-    transform(code, id) {
-      if (!TARGET.test(id.split("?")[0])) return null
-      const patched = applyPatches(code, applied)
-      return patched === null ? null : { code: patched, map: null }
+  const helpers = normalizePath(HELPERS)
+  return [
+    {
+      name: "patch-vitessce",
+      enforce: "pre",
+      apply: "build",
+      transform(code, id) {
+        if (!TARGET.test(id.split("?")[0])) return null
+        const patched = applyPatches(code, applied)
+        return patched === null ? null : { code: patched, map: null }
+      },
+      buildEnd(error) {
+        if (!error) checkAllApplied(applied)
+      },
     },
-    buildEnd(error) {
-      if (!error) checkAllApplied(applied)
+    {
+      name: "patch-vitessce-reload-helpers",
+      apply: "serve",
+      hotUpdate({ file }) {
+        if (normalizePath(file) !== helpers) return
+        this.environment.hot.send({ type: "full-reload" })
+        return []
+      },
     },
-  }
+  ]
 }
 
 /**
@@ -127,6 +146,13 @@ export function patchVitessceDeps() {
       build.onStart(() => {
         applied.clear()
         loadedVitessce = false
+      })
+      // Leave helpers out of pre-bundle: dev server serves them as source,
+      // so editing them reloads page (see patchVitessce) instead of needing restart
+      build.onResolve({ filter: /[\\/]helpers\.js$/ }, (args) => {
+        if (args.path !== HELPERS) return undefined
+        const path = `/@fs/${normalizePath(HELPERS).replace(/^\//, "")}`
+        return { path, external: true }
       })
       build.onLoad({ filter: TARGET }, async (args) => {
         loadedVitessce = true
