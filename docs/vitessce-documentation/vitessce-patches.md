@@ -32,7 +32,7 @@ patch changes. Helper names start with `clxpt` (`Clxpt` for components), because
 they share that file's scope with Vitessce's own names. The dev server keeps the
 helpers out of its Vitessce bundle and serves them as source like the other
 frontend scripts, so editing `helpers.js` reloads the page (see
-patchVitessceDeps() in [plugin.js](frontend/patches/plugin.js)).
+patchVitessceDeps() in [plugin.js](../../frontend/patches/plugin.js)).
 
 The build stops with an error when a snippet matches more than once
 (`Vitessce patch '<name>' matches more than once`) or matches nowhere
