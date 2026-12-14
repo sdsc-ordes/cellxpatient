@@ -1,0 +1,98 @@
+name: Visium Mesothelioma Example - Spatial Data
+description: Visualization of gene expression in spatial transcriptomics
+
+datasets:
+  visium_meso:
+    dataset_path: visium_meso_example.zarr
+    type: spatialdata_zarr
+
+    data:
+      image_path: images/he
+      obs_embedding_names: [UMAP, Sample UMAP]
+      obs_embedding_paths: [tables/table/obsm/X_umap, tables/table/obsm/X_sample_umap]
+      obs_seg_paths: []
+      obs_set_names: [Cluster, Coarse Cluster]
+      obs_set_paths: [tables/table/obs/cluster, tables/table/obs/cluster_coarse]
+      obs_spots_path: shapes/spots
+
+
+
+views:
+  description:
+    datasets:
+      - visium_meso
+    grid_xywh: [0, 0, 2, 1]
+    props:
+      description: >-
+        Example view of Visium data (GEO GSE300851, sample PBC_PR_6837).
+        Clusters and UMAPs are artificially generated test data, included to
+        showcase the viewer; they are not the published analysis.
+
+  feature_list:
+    datasets:
+      - visium_meso
+    grid_xywh: [0, 6, 2, 2]
+
+  layer_controller:
+    datasets:
+      - visium_meso
+    grid_xywh: [0, 2, 2, 2]
+
+  obs_sets:
+    datasets:
+      - visium_meso
+    grid_xywh: [0, 4, 2, 2]
+
+  scatterplot:
+    datasets:
+      - visium_meso
+    grid_xywh: [7, 0, 5, 4]
+
+  spatial:
+    datasets:
+      - visium_meso
+    grid_xywh: [2, 0, 5, 8]
+
+  status:
+    datasets:
+      - visium_meso
+    grid_xywh: [0, 1, 2, 1]
+
+  violin:
+    datasets:
+      - visium_meso
+    grid_xywh: [7, 4, 5, 4]
+
+
+coordination:
+  global:
+    datasets:
+    - visium_meso
+
+    views:
+    - obs_sets
+    - scatterplot
+    - feature_list
+    - violin
+
+    values:
+      featureSelection: null
+      featureType: gene
+      featureValueColormapRange: [0.0, 0.5]
+      featureValueType: expression
+      obsColorEncoding: geneSelection
+      obsSetSelection: null
+      obsType: spot
+
+    per_layer:
+      spot_layer:
+        inherit: true
+        values:
+          spatialLayerOpacity: 1
+          spatialLayerVisible: true
+          spatialSpotFilled: true
+          spatialSpotStrokeWidth: 1
+          tooltipsVisible: true
+        views:
+        - spatial
+        - layer_controller

@@ -1,0 +1,316 @@
+{
+  "version": "1.0.17",
+  "name": "Visium Mesothelioma Example - Spatial Data",
+  "description": "Visualization of gene expression in spatial transcriptomics",
+  "datasets": [
+    {
+      "uid": "A",
+      "name": "visium_meso",
+      "files": [
+        {
+          "fileType": "spatialdata.zarr",
+          "url": "/data/processed/visium_meso_example.zarr",
+          "options": {
+            "obsFeatureMatrix": {
+              "path": "tables/table/X"
+            },
+            "obsSets": {
+              "obsSets": [
+                {
+                  "name": "Cluster",
+                  "path": "tables/table/obs/cluster"
+                },
+                {
+                  "name": "Coarse Cluster",
+                  "path": "tables/table/obs/cluster_coarse"
+                }
+              ],
+              "tablePath": "tables/table"
+            },
+            "obsSpots": {
+              "path": "shapes/spots",
+              "tablePath": "tables/table"
+            },
+            "image": {
+              "path": "images/he"
+            },
+            "obsEmbedding": [
+              {
+                "path": "tables/table/obsm/X_umap",
+                "dims": [
+                  0,
+                  1
+                ],
+                "embeddingType": "UMAP"
+              },
+              {
+                "path": "tables/table/obsm/X_sample_umap",
+                "dims": [
+                  0,
+                  1
+                ],
+                "embeddingType": "Sample UMAP"
+              }
+            ]
+          },
+          "coordinationValues": {
+            "obsType": "spot",
+            "featureType": "gene",
+            "featureValueType": "expression"
+          }
+        }
+      ]
+    }
+  ],
+  "coordinationSpace": {
+    "dataset": {
+      "A": "A"
+    },
+    "embeddingType": {
+      "A": "UMAP"
+    },
+    "featureSelection": {
+      "A": null
+    },
+    "featureType": {
+      "A": "gene"
+    },
+    "featureValueColormapRange": {
+      "A": [
+        0.0,
+        0.5
+      ]
+    },
+    "featureValueType": {
+      "A": "expression"
+    },
+    "obsColorEncoding": {
+      "A": "geneSelection"
+    },
+    "obsSetSelection": {
+      "A": null
+    },
+    "obsType": {
+      "A": "spot"
+    },
+    "spotLayer": {
+      "init_A_obsSpots_0": "__dummy__"
+    },
+    "spatialSpotRadius": {
+      "init_A_obsSpots_0": 4.634230285128339
+    },
+    "spatialLayerOpacity": {
+      "init_A_obsSpots_0": 1
+    },
+    "spatialLayerVisible": {
+      "init_A_obsSpots_0": true
+    },
+    "spatialSpotFilled": {
+      "init_A_obsSpots_0": true
+    },
+    "spatialSpotStrokeWidth": {
+      "init_A_obsSpots_0": 1
+    },
+    "tooltipsVisible": {
+      "init_A_obsSpots_0": true
+    },
+    "metaCoordinationScopes": {
+      "init_A_obsSpots_0": {
+        "spotLayer": [
+          "init_A_obsSpots_0"
+        ]
+      }
+    },
+    "metaCoordinationScopesBy": {
+      "init_A_obsSpots_0": {
+        "spotLayer": {
+          "spatialSpotRadius": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialLayerOpacity": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialLayerVisible": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialSpotFilled": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialSpotStrokeWidth": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "tooltipsVisible": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "featureSelection": {
+            "init_A_obsSpots_0": "A"
+          },
+          "featureType": {
+            "init_A_obsSpots_0": "A"
+          },
+          "featureValueColormapRange": {
+            "init_A_obsSpots_0": "A"
+          },
+          "featureValueType": {
+            "init_A_obsSpots_0": "A"
+          },
+          "obsColorEncoding": {
+            "init_A_obsSpots_0": "A"
+          },
+          "obsSetSelection": {
+            "init_A_obsSpots_0": "A"
+          },
+          "obsType": {
+            "init_A_obsSpots_0": "A"
+          }
+        }
+      }
+    }
+  },
+  "layout": [
+    {
+      "component": "description",
+      "coordinationScopes": {
+        "dataset": "A"
+      },
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "props": {
+        "description": "Example view of Visium data (GEO GSE300851, sample PBC_PR_6837). Clusters and UMAPs are artificially generated test data, included to showcase the viewer; they are not the published analysis."
+      }
+    },
+    {
+      "component": "featureList",
+      "coordinationScopes": {
+        "dataset": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 0,
+      "y": 6,
+      "w": 2,
+      "h": 2,
+      "props": {
+        "enableMultiSelect": true,
+        "requireShiftForMultiSelect": false
+      }
+    },
+    {
+      "component": "layerControllerBeta",
+      "coordinationScopes": {
+        "dataset": "A",
+        "metaCoordinationScopes": [
+          "init_A_obsSpots_0"
+        ],
+        "metaCoordinationScopesBy": [
+          "init_A_obsSpots_0"
+        ]
+      },
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 2
+    },
+    {
+      "component": "obsSets",
+      "coordinationScopes": {
+        "dataset": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 0,
+      "y": 4,
+      "w": 2,
+      "h": 2
+    },
+    {
+      "component": "scatterplot",
+      "coordinationScopes": {
+        "dataset": "A",
+        "embeddingType": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 7,
+      "y": 0,
+      "w": 5,
+      "h": 4
+    },
+    {
+      "component": "spatialBeta",
+      "coordinationScopes": {
+        "dataset": "A",
+        "metaCoordinationScopes": [
+          "init_A_obsSpots_0"
+        ],
+        "metaCoordinationScopesBy": [
+          "init_A_obsSpots_0"
+        ]
+      },
+      "x": 2,
+      "y": 0,
+      "w": 5,
+      "h": 8
+    },
+    {
+      "component": "status",
+      "coordinationScopes": {
+        "dataset": "A"
+      },
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1
+    },
+    {
+      "component": "obsSetFeatureValueDistribution",
+      "coordinationScopes": {
+        "dataset": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 7,
+      "y": 4,
+      "w": 5,
+      "h": 4
+    }
+  ],
+  "initStrategy": "auto",
+  "clxptOptions": {
+    "micronsPerUnit": 5.9341030350282695,
+    "setOrder": {
+      "Cluster": [
+        "Cluster 2",
+        "Cluster 4",
+        "Cluster 7",
+        "Cluster 8"
+      ],
+      "Coarse Cluster": [
+        "Cluster 1",
+        "Cluster 3"
+      ]
+    }
+  }
+}
