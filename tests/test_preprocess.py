@@ -20,6 +20,7 @@ from cellxpatient.preprocess import (
     microns_per_fullres_pixel,
     prepare_transcripts,
     prepare_visium,
+    read_spaceranger_analysis,
     read_visium_annotations,
 )
 from cellxpatient.settings import CENTROIDS_KEY
@@ -212,3 +213,35 @@ def test_prepare_visium_writes_spots_in_hires_frame(tmp_path: Path, data_dir: Pa
     with open(store / "images" / "he" / "zarr.json") as handle:
         attrs = json.load(handle)["attributes"]
     assert attrs["microns_per_pixel"] == pytest.approx(4.0)
+
+
+@pytest.mark.parametrize(
+    ("umap_dir", "clusters_dir"),
+    [("2_components", "graphclust"), ("gene_expression_2_components", "gene_expression_graphclust")],
+)
+def test_read_spaceranger_analysis_finds_umap_and_clusters(
+    tmp_path: Path, umap_dir: str, clusters_dir: str
+):
+    umap_path = tmp_path / "analysis" / "umap" / umap_dir / "projection.csv"
+    clusters_path = tmp_path / "analysis" / "clustering" / clusters_dir / "clusters.csv"
+    for path in (umap_path, clusters_path):
+        path.parent.mkdir(parents=True)
+    pd.DataFrame(
+        {"Barcode": ["A-1", "B-1"], "UMAP-1": [1.0, 2.0], "UMAP-2": [3.0, 4.0]}
+    ).to_csv(umap_path, index=False)
+    pd.DataFrame({"Barcode": ["B-1", "A-1"], "Cluster": [2, 1]}).to_csv(clusters_path, index=False)
+
+    spots = read_spaceranger_analysis(tmp_path)
+
+    # Named as annotation CSV columns, so same path turns them into UMAP and sets
+    assert spots.columns.tolist() == ["umap_1", "umap_2", "clusters"]
+    assert spots.loc["A-1"].tolist() == [1.0, 3.0, 1]
+
+
+def test_read_spaceranger_analysis_without_analysis(tmp_path: Path):
+    assert read_spaceranger_analysis(tmp_path) is None
+
+
+def test_prepare_visium_needs_sample_for_folder(tmp_path: Path):
+    with pytest.raises(ValueError, match="sample name is required"):
+        prepare_visium(tmp_path, "visium", {})

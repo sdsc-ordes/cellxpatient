@@ -40,7 +40,7 @@ def parse_args() -> argparse.Namespace:
         "preprocess",
         help=(
             "Preprocess a dataset for Vitessce: convert a Xenium output directory or a Visium "
-            ".h5ad file to zarr format, or take a subset of an AnnData dataset. During "
+            "sample to zarr format, or take a subset of an AnnData dataset. During "
             "preprocessing the expression matrix "
             "is stored as CSC sparse matrix for efficiency when rendering. "
             "Output paths should be relative to the data/processed directory."
@@ -57,7 +57,7 @@ def parse_args() -> argparse.Namespace:
         required=True,
         type=existing_path,
         help=("Input dataset (.h5ad or .zarr for anndata, output directory for xenium, "
-              "scanpy-style .h5ad for visium)."),
+              "Space Ranger 'outs' directory or scanpy-style .h5ad for visium)."),
     )
     _ = preprocess_command.add_argument(
         "--output",
@@ -92,14 +92,16 @@ def parse_args() -> argparse.Namespace:
         type=existing_file,
         help=("For Visium only: CSV of spot annotations, with a 'barcode' or 'cell_id' column. "
               "Column pairs '<name>_1' and '<name>_2' become embeddings, every other column a "
-              "cell set list. Only the spots it lists are kept."),
+              "cell set list. Only the spots it lists are kept. Without it, a Space Ranger "
+              "directory gives Space Ranger's own UMAP and clusters."),
     )
     _ = preprocess_command.add_argument(
         "--sample",
         default=None,
         type=str,
-        help=("For Visium only: rows of the annotations CSV to use, by its 'sample' column. "
-              "Defaults to the library id of the .h5ad."),
+        help=("For Visium only: sample name, and rows of the annotations CSV to use, by its "
+              "'sample' column. Required for a Space Ranger directory; defaults to the "
+              "library id of an .h5ad."),
     )
     _ = preprocess_command.add_argument(
         "--overwrite",

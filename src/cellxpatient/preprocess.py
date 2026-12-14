@@ -1,3 +1,4 @@
+import json
 import re
 import shutil
 from pathlib import Path
@@ -20,7 +21,7 @@ from spatialdata import SpatialData
 from spatialdata.models import Image2DModel, PointsModel, ShapesModel, TableModel
 from spatialdata.transformations import get_transformation, set_transformation
 from spatialdata.transformations.transformations import Identity
-from spatialdata_io import xenium
+from spatialdata_io import visium, xenium
 from spatialdata_io._constants._constants import XeniumKeys
 from tifffile import TiffFile, imread
 from vitessce.data_utils import (
@@ -59,6 +60,17 @@ RGB_CHANNELS = ("R", "G", "B")
 # Annotation columns holding spot barcodes, and sample of each row
 BARCODE_COLUMNS = ("barcode", "cell_id")
 SAMPLE_COLUMN = "sample"
+
+# Space Ranger's own UMAP and clusters: version 1 paths, then prefixed
+# paths of version 2
+SPACERANGER_UMAP_PATHS = (
+    "analysis/umap/2_components/projection.csv",
+    "analysis/umap/gene_expression_2_components/projection.csv",
+)
+SPACERANGER_CLUSTERS_PATHS = (
+    "analysis/clustering/graphclust/clusters.csv",
+    "analysis/clustering/gene_expression_graphclust/clusters.csv",
+)
 
 
 def write_with_backup(
@@ -995,55 +1007,157 @@ def build_visium_table(
     )
 
 
-def prepare_visium(
-    source_path: Path, output_path: str | None, options: dict[str, Any]
-) -> None:
+# Function to read Visium sample from scanpy-style .h5ad
+def read_visium_h5ad(
+    source_path: Path,
+) -> tuple[ad.AnnData, np.ndarray, dict[str, float], str]:
     """
-    Convert one classic Visium sample from scanpy-style .h5ad to SpatialData.
-
-    Input holds raw counts in X, spot centres in full-resolution pixels in
-    obsm['spatial'] and one library in uns['spatial'], as scanpy.read_visium
-    writes. Store's frame is hires image's pixels, so image and spots need no
-    transform. Optional annotations CSV adds embeddings and set lists, and
-    keeps only spots it lists.
+    Read counts, hires image and scale factors of scanpy-style Visium .h5ad.
 
     Parameters:
     -----------
     source_path: pathlib.Path
-      Scanpy-style Visium .h5ad file.
+      .h5ad with raw counts in X, spot centres in full-resolution pixels in
+      obsm['spatial'] and one library in uns['spatial'].
+
+    Returns:
+    --------
+    adata: anndata.AnnData
+      Spots with counts and centres.
+    hires: numpy.ndarray
+      (y, x, 3) hires image.
+    scalefactors: dict
+      Space Ranger's scale factors.
+    library_id: str
+      Library name in uns['spatial'].
+    """
+    adata = ad.read_h5ad(source_path)
+    libraries = list(adata.uns["spatial"])
+    if len(libraries) != 1:
+        raise ValueError(f"Expected one library in uns['spatial'], got {libraries}")
+    library = adata.uns["spatial"][libraries[0]]
+
+    return adata, library["images"]["hires"], library["scalefactors"], libraries[0]
+
+
+# Function to read Visium sample from Space Ranger output folder
+def read_visium_folder(
+    source_path: Path, sample: str
+) -> tuple[ad.AnnData, np.ndarray, dict[str, float]]:
+    """
+    Read counts, hires image and scale factors of Space Ranger output folder.
+
+    Parameters:
+    -----------
+    source_path: pathlib.Path
+      Space Ranger 'outs' folder.
+    sample: str
+      Sample name, used by reader to name elements.
+
+    Returns:
+    --------
+    adata: anndata.AnnData
+      Spots with counts and centres in full-resolution pixels.
+    hires: numpy.ndarray
+      (y, x, 3) hires image.
+    scalefactors: dict
+      Space Ranger's scale factors.
+    """
+    sdata = visium(source_path, dataset_id=sample)
+    hires = sdata.images[f"{sample}_hires_image"].values.transpose(1, 2, 0)
+    # Reader keeps no scale factors, so they come from Space Ranger's file
+    with open(source_path / "spatial" / "scalefactors_json.json") as handle:
+        scalefactors = json.load(handle)
+
+    return sdata.tables["table"], hires, scalefactors
+
+
+# Function to read Space Ranger's own UMAP and clusters as annotations
+def read_spaceranger_analysis(source_path: Path) -> pd.DataFrame | None:
+    """
+    Read Space Ranger's UMAP and graph-based clusters, indexed by barcode.
+
+    Columns are named as annotation CSV's would be: 'umap_1', 'umap_2' and
+    'clusters', so both go through same path.
+
+    Parameters:
+    -----------
+    source_path: pathlib.Path
+      Space Ranger 'outs' folder.
+
+    Returns:
+    --------
+    spots: pandas.DataFrame or None
+      UMAP and cluster columns found, or None when folder has neither.
+    """
+    columns = []
+    for paths, names in (
+        (SPACERANGER_UMAP_PATHS, {"UMAP-1": "umap_1", "UMAP-2": "umap_2"}),
+        (SPACERANGER_CLUSTERS_PATHS, {"Cluster": "clusters"}),
+    ):
+        found = [source_path / path for path in paths if (source_path / path).is_file()]
+        if found:
+            columns.append(pd.read_csv(found[0], index_col="Barcode").rename(columns=names))
+
+    return pd.concat(columns, axis=1) if columns else None
+
+
+def prepare_visium(
+    source_path: Path, output_path: str | None, options: dict[str, Any]
+) -> None:
+    """
+    Convert one classic Visium sample to SpatialData.
+
+    Input is Space Ranger output folder, or scanpy-style .h5ad as
+    scanpy.read_visium writes. Store's frame is hires image's pixels, so image
+    and spots need no transform. Annotations CSV adds embeddings and set lists
+    and keeps only spots it lists; without it, folder input takes Space
+    Ranger's own UMAP and clusters.
+
+    Parameters:
+    -----------
+    source_path: pathlib.Path
+      Space Ranger 'outs' folder or scanpy-style Visium .h5ad file.
     output_path: str or None
       Output store, relative to data directory.
     options: dict
       'annotations_path' (CSV or None), 'sample' (sample's value in CSV's
-      'sample' column, defaults to library id) and 'overwrite'.
+      'sample' column; required for folder, else defaults to library id) and
+      'overwrite'.
 
     Returns:
     --------
     None
     """
+    sample = options.get("sample", None)
+    if source_path.is_dir() and not sample:
+        raise ValueError("A sample name is required for a Space Ranger folder")
     final_output_path = check_paths(source_path, output_path, options)
 
-    adata = ad.read_h5ad(source_path)
+    if source_path.is_dir():
+        adata, hires, scalefactors = read_visium_folder(source_path, sample)
+    else:
+        adata, hires, scalefactors, library_id = read_visium_h5ad(source_path)
+        sample = sample or library_id
     adata.var_names_make_unique()
-    libraries = list(adata.uns["spatial"])
-    if len(libraries) != 1:
-        raise ValueError(f"Expected one library in uns['spatial'], got {libraries}")
-    library = adata.uns["spatial"][libraries[0]]
-    hires_scale = library["scalefactors"]["tissue_hires_scalef"]
+    hires_scale = scalefactors["tissue_hires_scalef"]
 
     # Pitch measured on every spot, before annotations drop any
     microns = microns_per_fullres_pixel(np.asarray(adata.obsm["spatial"]))
     print(
         f"{microns:.4f} microns per full-res pixel: spot diameter "
         f"{VISIUM_SPOT_DIAMETER_UM / microns:.1f} px, Space Ranger's "
-        f"{library['scalefactors']['spot_diameter_fullres']:.1f} px"
+        f"{scalefactors['spot_diameter_fullres']:.1f} px"
     )
 
-    spots = None
     annotations_path = options.get("annotations_path", None)
     if annotations_path is not None:
-        sample = options.get("sample", None) or libraries[0]
         spots = read_visium_annotations(annotations_path, sample)
+    elif source_path.is_dir():
+        spots = read_spaceranger_analysis(source_path)
+    else:
+        spots = None
+    if spots is not None:
         missing = spots.index.difference(adata.obs_names)
         if len(missing):
             raise ValueError(
@@ -1059,7 +1173,7 @@ def prepare_visium(
     print(f"Spots: {table.n_obs}, genes: {table.n_vars}, embeddings: {embeddings}")
 
     sdata = SpatialData(
-        images={VISIUM_IMAGE: build_he_image(library["images"]["hires"])},
+        images={VISIUM_IMAGE: build_he_image(hires)},
         shapes={VISIUM_SPOTS: build_spots(image_xy, table.obs_names.to_numpy(), radius)},
         tables={"table": table},
     )
