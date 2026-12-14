@@ -1,3 +1,4 @@
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -5,6 +6,7 @@ from typing import Any
 import anndata as ad
 import dask
 import dask.array as da
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 import zarr
@@ -12,8 +14,10 @@ from scipy.sparse import (
     csc_matrix,
     issparse,
 )
+from scipy.spatial import cKDTree
+from shapely.geometry import Point
 from spatialdata import SpatialData
-from spatialdata.models import Image2DModel, PointsModel, TableModel
+from spatialdata.models import Image2DModel, PointsModel, ShapesModel, TableModel
 from spatialdata.transformations import get_transformation, set_transformation
 from spatialdata.transformations.transformations import Identity
 from spatialdata_io import xenium
@@ -37,6 +41,24 @@ MIN_TRANSCRIPT_QV = 20
 # Row group small enough that browser can fetch spatial tile as byte range
 # instead of pulling whole file
 TRANSCRIPT_ROW_GROUP_SIZE = 50_000
+
+# Visium slide geometry, identical on every capture area
+VISIUM_SPOT_PITCH_UM = 100
+VISIUM_SPOT_DIAMETER_UM = 55
+
+# Element names of Visium stores
+VISIUM_IMAGE = "he"
+VISIUM_SPOTS = "spots"
+
+# Image chunk edge, as viewer fetches images tile by tile
+IMAGE_CHUNK = 2048
+
+# Channel names of H&E images
+RGB_CHANNELS = ("R", "G", "B")
+
+# Annotation columns holding spot barcodes, and sample of each row
+BARCODE_COLUMNS = ("barcode", "cell_id")
+SAMPLE_COLUMN = "sample"
 
 
 def write_with_backup(
@@ -655,3 +677,397 @@ def prepare_xenium(
 
     # Rewritten on disk, as dask writes one row group per partition
     sdata_points_modify_row_group_size(sdata, "transcripts", TRANSCRIPT_ROW_GROUP_SIZE)
+
+
+# Function to make string columns readable by viewer
+def normalise_string_dtypes(table: ad.AnnData) -> list[str]:
+    """
+    Rewrite pandas string-dtype columns as plain object columns.
+
+    AnnData writes pandas `str` dtype as 'nullable-string-array', which is zarr
+    group of mask and values arrays. Vitessce only reads plain 'string-array',
+    so gene names and any string annotation stored like this load as empty and
+    heatmap/gene list render nothing.
+
+    Parameters:
+    -----------
+    table: anndata.AnnData
+      Table whose var index and obs/var columns are rewritten in place.
+
+    Returns:
+    --------
+    converted: list of str
+      Names of columns that were rewritten ('var index' for index).
+    """
+    converted = []
+    if table.var.index.dtype != object:
+        table.var.index = pd.Index(table.var.index.astype(object))
+        converted.append("var index")
+    for frame_name, frame in (("obs", table.obs), ("var", table.var)):
+        for column in frame.columns:
+            dtype = frame[column].dtype
+            # Categoricals already write their categories as plain string-array,
+            # and SpatialData requires region column to stay categorical
+            if isinstance(dtype, pd.CategoricalDtype) or dtype == object:
+                continue
+            if pd.api.types.is_string_dtype(frame[column]):
+                frame[column] = frame[column].astype(object)
+                converted.append(f"{frame_name}/{column}")
+
+    return converted
+
+
+# Function to sort labels with embedded numbers in numeric order
+def natural_sort_key(label: str) -> list[Any]:
+    """
+    Split label into text and integer parts for natural sorting.
+
+    Keeps 'Cluster 10' after 'Cluster 9', where plain string sort puts it
+    after 'Cluster 1' and so shifts every set colour after it.
+
+    Parameters:
+    -----------
+    label: str
+      Label to sort.
+
+    Returns:
+    --------
+    key: list
+      Alternating text and integer parts of label.
+    """
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", label)]
+
+
+# Function to read one sample's spot annotations from CSV
+def read_visium_annotations(csv_path: Path, sample: str) -> pd.DataFrame:
+    """
+    Read spot annotations of one sample, indexed by barcode.
+
+    Classic Visium slides share one barcode list, so CSV holding several
+    samples is filtered by its 'sample' column; CSV without that column is
+    taken as sample's own.
+
+    Parameters:
+    -----------
+    csv_path: pathlib.Path
+      CSV with 'barcode' or 'cell_id' column, optional 'sample' column, and
+      annotation columns.
+    sample: str
+      Value of 'sample' column selecting this sample's rows.
+
+    Returns:
+    --------
+    spots: pandas.DataFrame
+      Annotation columns, indexed by barcode.
+    """
+    annotations = pd.read_csv(csv_path)
+    barcode_columns = [c for c in BARCODE_COLUMNS if c in annotations.columns]
+    if not barcode_columns:
+        raise ValueError(
+            f"No barcode column in {csv_path}: expected one of {', '.join(BARCODE_COLUMNS)}"
+        )
+    if SAMPLE_COLUMN in annotations.columns:
+        annotations = annotations[annotations[SAMPLE_COLUMN] == sample]
+        annotations = annotations.drop(columns=SAMPLE_COLUMN)
+        if annotations.empty:
+            raise ValueError(f"No rows of sample '{sample}' in {csv_path}")
+    spots = annotations.set_index(barcode_columns[0])
+    if not spots.index.is_unique:
+        raise ValueError(f"Duplicate barcodes for sample '{sample}' in {csv_path}")
+
+    return spots
+
+
+# Function to split annotations into embeddings and set lists
+def add_visium_annotations(table: ad.AnnData, spots: pd.DataFrame) -> list[str]:
+    """
+    Copy annotation columns into table as embeddings and cell set lists.
+
+    Column pairs '<name>_1' and '<name>_2' become embedding 'X_<name>'; every
+    other column becomes categorical set list, in natural order, with
+    missing values labelled 'Unassigned' and listed last.
+
+    Parameters:
+    -----------
+    table: anndata.AnnData
+      Table whose obs index holds same barcodes as spots, in same order;
+      edited in place.
+    spots: pandas.DataFrame
+      Annotation columns, indexed by barcode.
+
+    Returns:
+    --------
+    embeddings: list of str
+      obsm keys added.
+    """
+    embeddings = []
+    paired = set()
+    for column in spots.columns:
+        name = column.removesuffix("_1")
+        if column == name or f"{name}_2" not in spots.columns:
+            continue
+        table.obsm[f"X_{name}"] = spots[[column, f"{name}_2"]].to_numpy("float32")
+        embeddings.append(f"X_{name}")
+        paired.update([column, f"{name}_2"])
+
+    for column in spots.columns:
+        if column in paired:
+            continue
+        values = spots[column].astype(object).where(spots[column].notna())
+        labels = values.dropna().astype(str)
+        categories = sorted(labels.unique(), key=natural_sort_key)
+        if labels.size < values.size:
+            categories.append("Unassigned")
+        table.obs[column] = pd.Categorical(
+            values.astype(str).where(values.notna(), "Unassigned").to_numpy(),
+            categories=categories,
+        )
+
+    return embeddings
+
+
+# Function to measure full-resolution pixel size from spot spacing
+def microns_per_fullres_pixel(spot_xy: np.ndarray) -> float:
+    """
+    Derive microns per full-resolution pixel from spot centre spacing.
+
+    Space Ranger's spot_diameter_fullres does not match spots' 55 microns,
+    while centre-to-centre pitch is 100 microns on every Visium slide.
+
+    Parameters:
+    -----------
+    spot_xy: numpy.ndarray
+      (n, 2) spot centres in full-resolution pixels.
+
+    Returns:
+    --------
+    microns: float
+      Microns per full-resolution pixel.
+    """
+    distances, _ = cKDTree(spot_xy).query(spot_xy, k=2)
+
+    return VISIUM_SPOT_PITCH_UM / float(np.median(distances[:, 1]))
+
+
+# Function to wrap H&E image as image element
+def build_he_image(image: np.ndarray):
+    """
+    Convert (y, x, 3) H&E image to 8-bit RGB image element.
+
+    Parameters:
+    -----------
+    image: numpy.ndarray
+      (y, x, 3) image, floats in 0-1 or 8-bit integers.
+
+    Returns:
+    --------
+    element: xarray.DataArray
+      Single-scale image on identity transform.
+    """
+    if image.shape != (*image.shape[:2], len(RGB_CHANNELS)):
+        raise ValueError(f"Expected (y, x, 3) RGB image, got {image.shape}")
+    if image.dtype != np.uint8:
+        image = np.round(np.clip(image, 0, 1) * 255).astype("uint8")
+
+    return Image2DModel.parse(
+        image.transpose(2, 0, 1),
+        dims=("c", "y", "x"),
+        c_coords=list(RGB_CHANNELS),
+        chunks=(1, IMAGE_CHUNK, IMAGE_CHUNK),
+        transformations={"global": Identity()},
+    )
+
+
+# Function to build circles element of spots
+def build_spots(spot_xy: np.ndarray, spot_ids: np.ndarray, radius: float):
+    """
+    Build circles element of spots in image's pixel frame.
+
+    Parameters:
+    -----------
+    spot_xy: numpy.ndarray
+      (n, 2) spot centres in image pixels.
+    spot_ids: numpy.ndarray
+      Spot barcodes, in same order.
+    radius: float
+      Spot radius in image pixels.
+
+    Returns:
+    --------
+    shapes: geopandas.GeoDataFrame
+      Parsed shapes element indexed by barcode.
+    """
+    frame = gpd.GeoDataFrame(
+        {"radius": np.full(len(spot_ids), radius)},
+        geometry=[Point(x, y) for x, y in spot_xy],
+        index=pd.Index(spot_ids, name="cell_id"),
+    )
+
+    return ShapesModel.parse(frame, transformations={"global": Identity()})
+
+
+# Function to set image channels' colours so H&E renders in its own colours
+def set_rgb_channel_rendering(store_path: Path, image_name: str) -> None:
+    """
+    Give image's R, G, B channels pure colours and full 0-255 windows.
+
+    Viewer initialises each channel's colour and contrast from these OME
+    'omero' fields; without them it uses its fluorescence palette and H&E
+    turns violet. Rendered additively, they reproduce scan's colours, while
+    each channel keeps own row, toggle and contrast slider.
+
+    Parameters:
+    -----------
+    store_path: pathlib.Path
+      SpatialData .zarr store.
+    image_name: str
+      Image element name.
+
+    Returns:
+    --------
+    None
+    """
+    group = zarr.open_group(store_path / "images" / image_name, mode="r+")
+    ome = dict(group.attrs["ome"])
+    for channel, label, colour in zip(
+        ome["omero"]["channels"],
+        RGB_CHANNELS,
+        ("FF0000", "00FF00", "0000FF"),
+        strict=True,
+    ):
+        channel["label"] = label
+        channel["color"] = colour
+        channel["window"] = {"start": 0, "end": 255, "min": 0, "max": 255}
+    # Layer row's name in viewer, 'Image' otherwise
+    ome["omero"]["name"] = "H&E"
+    group.attrs.update(ome=ome)
+
+
+# Function to build spots table with counts, metrics, sets and embeddings
+def build_visium_table(
+    adata: ad.AnnData,
+    spots: pd.DataFrame | None,
+    image_xy: np.ndarray,
+) -> tuple[ad.AnnData, list[str]]:
+    """
+    Build table annotating spots element, from spots kept in adata.
+
+    Parameters:
+    -----------
+    adata: anndata.AnnData
+      Kept spots, raw counts in X, centres in full-resolution pixels in
+      obsm['spatial'].
+    spots: pandas.DataFrame or None
+      Annotations of kept spots in same order, or None.
+    image_xy: numpy.ndarray
+      (n, 2) centres of kept spots in image pixels.
+
+    Returns:
+    --------
+    table: anndata.AnnData
+      Parsed table element.
+    embeddings: list of str
+      obsm keys of embeddings read from annotations.
+    """
+    # CSC: viewer reads one gene's slice; CSR makes it densify whole matrix
+    counts = csc_matrix(adata.X, dtype="float32")
+
+    obs = pd.DataFrame(index=pd.Index(adata.obs_names.to_numpy(dtype=object)))
+    obs["cell_id"] = obs.index.to_numpy()
+    obs["region"] = pd.Categorical([VISIUM_SPOTS] * len(obs))
+    obs["umi_counts"] = np.asarray(counts.sum(axis=1)).ravel().astype("int64")
+
+    var_columns = [c for c in ("gene_ids", "feature_types") if c in adata.var]
+    table = ad.AnnData(X=counts, obs=obs, var=adata.var[var_columns].copy())
+    embeddings = add_visium_annotations(table, spots) if spots is not None else []
+    table.obsm["spatial"] = np.asarray(adata.obsm["spatial"], dtype="float64")
+    table.obsm[CENTROIDS_KEY] = image_xy
+
+    handle_nullable_string_index(table)
+    normalise_string_dtypes(table)
+    downcast_int64_obs(table)
+
+    return (
+        TableModel.parse(
+            table, region=VISIUM_SPOTS, region_key="region", instance_key="cell_id"
+        ),
+        embeddings,
+    )
+
+
+def prepare_visium(
+    source_path: Path, output_path: str | None, options: dict[str, Any]
+) -> None:
+    """
+    Convert one classic Visium sample from scanpy-style .h5ad to SpatialData.
+
+    Input holds raw counts in X, spot centres in full-resolution pixels in
+    obsm['spatial'] and one library in uns['spatial'], as scanpy.read_visium
+    writes. Store's frame is hires image's pixels, so image and spots need no
+    transform. Optional annotations CSV adds embeddings and set lists, and
+    keeps only spots it lists.
+
+    Parameters:
+    -----------
+    source_path: pathlib.Path
+      Scanpy-style Visium .h5ad file.
+    output_path: str or None
+      Output store, relative to data directory.
+    options: dict
+      'annotations_path' (CSV or None), 'sample' (sample's value in CSV's
+      'sample' column, defaults to library id) and 'overwrite'.
+
+    Returns:
+    --------
+    None
+    """
+    final_output_path = check_paths(source_path, output_path, options)
+
+    adata = ad.read_h5ad(source_path)
+    adata.var_names_make_unique()
+    libraries = list(adata.uns["spatial"])
+    if len(libraries) != 1:
+        raise ValueError(f"Expected one library in uns['spatial'], got {libraries}")
+    library = adata.uns["spatial"][libraries[0]]
+    hires_scale = library["scalefactors"]["tissue_hires_scalef"]
+
+    # Pitch measured on every spot, before annotations drop any
+    microns = microns_per_fullres_pixel(np.asarray(adata.obsm["spatial"]))
+    print(
+        f"{microns:.4f} microns per full-res pixel: spot diameter "
+        f"{VISIUM_SPOT_DIAMETER_UM / microns:.1f} px, Space Ranger's "
+        f"{library['scalefactors']['spot_diameter_fullres']:.1f} px"
+    )
+
+    spots = None
+    annotations_path = options.get("annotations_path", None)
+    if annotations_path is not None:
+        sample = options.get("sample", None) or libraries[0]
+        spots = read_visium_annotations(annotations_path, sample)
+        missing = spots.index.difference(adata.obs_names)
+        if len(missing):
+            raise ValueError(
+                f"{len(missing)} annotated spots of sample '{sample}' absent from {source_path}"
+            )
+        n_dropped = adata.n_obs - len(spots)
+        adata = adata[spots.index].copy()
+        print(f"Kept {adata.n_obs} annotated spots, dropped {n_dropped}")
+
+    image_xy = np.asarray(adata.obsm["spatial"], dtype="float64") * hires_scale
+    radius = VISIUM_SPOT_DIAMETER_UM / 2 / microns * hires_scale
+    table, embeddings = build_visium_table(adata, spots, image_xy)
+    print(f"Spots: {table.n_obs}, genes: {table.n_vars}, embeddings: {embeddings}")
+
+    sdata = SpatialData(
+        images={VISIUM_IMAGE: build_he_image(library["images"]["hires"])},
+        shapes={VISIUM_SPOTS: build_spots(image_xy, table.obs_names.to_numpy(), radius)},
+        tables={"table": table},
+    )
+    write_with_backup(final_output_path, sdata.write)
+
+    set_rgb_channel_rendering(final_output_path, VISIUM_IMAGE)
+    # Hires pixel spans full-res pixel divided by its scale
+    image_group = zarr.open_group(final_output_path / "images" / VISIUM_IMAGE, mode="r+")
+    image_group.attrs.update(microns_per_pixel=microns / hires_scale)
+    # Consolidated metadata written by sdata.write predates attributes above
+    zarr.consolidate_metadata(str(final_output_path))

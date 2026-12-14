@@ -39,15 +39,16 @@ def parse_args() -> argparse.Namespace:
     preprocess_command = commands.add_parser(
         "preprocess",
         help=(
-            "Preprocess a dataset for Vitessce: convert a Xenium output directory to zarr format, "
-            "or take a subset of an AnnData dataset. During preprocessing the expression matrix "
+            "Preprocess a dataset for Vitessce: convert a Xenium output directory or a Visium "
+            ".h5ad file to zarr format, or take a subset of an AnnData dataset. During "
+            "preprocessing the expression matrix "
             "is stored as CSC sparse matrix for efficiency when rendering. "
             "Output paths should be relative to the data/processed directory."
         ),
     )
     _ = preprocess_command.add_argument(
         "--type",
-        choices=["anndata", "xenium"],
+        choices=["anndata", "xenium", "visium"],
         required=True,
         help="Type of the input dataset.",
     )
@@ -55,7 +56,8 @@ def parse_args() -> argparse.Namespace:
         "--input",
         required=True,
         type=existing_path,
-        help="Input dataset (.h5ad or .zarr for anndata, output directory for xenium).",
+        help=("Input dataset (.h5ad or .zarr for anndata, output directory for xenium, "
+              "scanpy-style .h5ad for visium)."),
     )
     _ = preprocess_command.add_argument(
         "--output",
@@ -83,6 +85,21 @@ def parse_args() -> argparse.Namespace:
         default="analysis/clustering/gene_expression_graphclust/clusters.csv",
         type=str,
         help="For Xenium only: path to the clusters CSV, relative to the Xenium directory.",
+    )
+    _ = preprocess_command.add_argument(
+        "--annotations",
+        default=None,
+        type=existing_file,
+        help=("For Visium only: CSV of spot annotations, with a 'barcode' or 'cell_id' column. "
+              "Column pairs '<name>_1' and '<name>_2' become embeddings, every other column a "
+              "cell set list. Only the spots it lists are kept."),
+    )
+    _ = preprocess_command.add_argument(
+        "--sample",
+        default=None,
+        type=str,
+        help=("For Visium only: rows of the annotations CSV to use, by its 'sample' column. "
+              "Defaults to the library id of the .h5ad."),
     )
     _ = preprocess_command.add_argument(
         "--overwrite",
@@ -152,6 +169,17 @@ def main():
                 output_path = args.output,
                 options = {
                     "subset": args.subset,
+                    "overwrite": args.overwrite
+                }
+            )
+
+        elif args.type == "visium":
+            preprocess.prepare_visium(
+                source_path = Path(args.input),
+                output_path = args.output,
+                options = {
+                    "annotations_path": args.annotations,
+                    "sample": args.sample,
                     "overwrite": args.overwrite
                 }
             )
