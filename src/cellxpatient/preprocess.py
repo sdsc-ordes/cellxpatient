@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import shutil
 from pathlib import Path
@@ -11,6 +12,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import zarr
+from scanpy import read_10x_h5
 from scipy.sparse import (
     csc_matrix,
     issparse,
@@ -20,7 +22,7 @@ from shapely.geometry import Point
 from spatialdata import SpatialData
 from spatialdata.models import Image2DModel, PointsModel, ShapesModel, TableModel
 from spatialdata.transformations import get_transformation, set_transformation
-from spatialdata.transformations.transformations import Identity
+from spatialdata.transformations.transformations import Identity, Scale
 from spatialdata_io import visium, xenium
 from spatialdata_io._constants._constants import XeniumKeys
 from tifffile import TiffFile, imread
@@ -60,6 +62,13 @@ RGB_CHANNELS = ("R", "G", "B")
 # Annotation columns holding spot barcodes, and sample of each row
 BARCODE_COLUMNS = ("barcode", "cell_id")
 SAMPLE_COLUMN = "sample"
+
+# Visium HD cells: Space Ranger's segmentation, and factor shrinking scan
+# before pyramid's first level
+HD_SEGMENTED = "segmented_outputs"
+HD_CELLS = "cell_boundaries"
+HD_NUCLEI = "nucleus_boundaries"
+HD_DOWNSAMPLE = 2
 
 # Space Ranger's own UMAP and clusters: version 1 paths, then prefixed
 # paths of version 2
@@ -969,9 +978,10 @@ def build_visium_table(
     adata: ad.AnnData,
     spots: pd.DataFrame | None,
     image_xy: np.ndarray,
+    region: str = VISIUM_SPOTS,
 ) -> tuple[ad.AnnData, list[str]]:
     """
-    Build table annotating spots element, from spots kept in adata.
+    Build table annotating spots or cells element, from those kept in adata.
 
     Parameters:
     -----------
@@ -982,6 +992,8 @@ def build_visium_table(
       Annotations of kept spots in same order, or None.
     image_xy: numpy.ndarray
       (n, 2) centres of kept spots in image pixels.
+    region: str
+      Name of shapes element table annotates.
 
     Returns:
     --------
@@ -995,7 +1007,7 @@ def build_visium_table(
 
     obs = pd.DataFrame(index=pd.Index(adata.obs_names.to_numpy(dtype=object)))
     obs["cell_id"] = obs.index.to_numpy()
-    obs["region"] = pd.Categorical([VISIUM_SPOTS] * len(obs))
+    obs["region"] = pd.Categorical([region] * len(obs))
     obs["umi_counts"] = np.asarray(counts.sum(axis=1)).ravel().astype("int64")
 
     var_columns = [c for c in ("gene_ids", "feature_types") if c in adata.var]
@@ -1010,7 +1022,7 @@ def build_visium_table(
 
     return (
         TableModel.parse(
-            table, region=VISIUM_SPOTS, region_key="region", instance_key="cell_id"
+            table, region=region, region_key="region", instance_key="cell_id"
         ),
         embeddings,
     )
@@ -1192,5 +1204,192 @@ def prepare_visium(
     # Hires pixel spans full-res pixel divided by its scale
     image_group = zarr.open_group(final_output_path / "images" / VISIUM_IMAGE, mode="r+")
     image_group.attrs.update(microns_per_pixel=microns / hires_scale)
+    # Consolidated metadata written by sdata.write predates attributes above
+    zarr.consolidate_metadata(str(final_output_path))
+
+
+# Function to read Space Ranger polygons of kept cells
+def read_polygons(geojson_path: Path, cell_ids: pd.Index, scale: float):
+    """
+    Read Space Ranger cell or nucleus polygons, keeping only given cells.
+
+    Parameters:
+    -----------
+    geojson_path: pathlib.Path
+      Space Ranger segmentation GeoJSON (full-resolution pixel coordinates).
+    cell_ids: pandas.Index
+      Cell ids to keep ('cellid_...-1').
+    scale: float
+      Factor from full-resolution pixels to global frame.
+
+    Returns:
+    --------
+    shapes: geopandas.GeoDataFrame
+      Parsed shapes element indexed by cell id; nuclei may repeat ids.
+    """
+    frame = gpd.read_file(geojson_path)
+    ids = frame["cell_id"].map(lambda n: f"cellid_{int(n):09d}-1")
+    frame = frame[ids.isin(cell_ids)]
+    ids = ids[frame.index]
+    # GeoJSON implies world coordinates (WGS 84); these are pixels
+    frame = gpd.GeoDataFrame(
+        geometry=frame.geometry.values,
+        index=pd.Index(ids.to_numpy(dtype=object), name="cell_id"),
+    ).set_crs(None, allow_override=True)
+
+    return ShapesModel.parse(
+        frame, transformations={"global": Scale([scale, scale], axes=("x", "y"))}
+    )
+
+
+# Function to build RGB pyramid of H&E scan
+def build_he_pyramid(he_path: Path, downsample: int):
+    """
+    Read H&E TIFF lazily and wrap it as multiscale RGB image element.
+
+    Parameters:
+    -----------
+    he_path: pathlib.Path
+      Full-resolution (OME or Big) TIFF used by Space Ranger as tissue image.
+    downsample: int
+      Integer factor applied before level s0.
+
+    Returns:
+    --------
+    element: xarray.DataTree
+      Multiscale image on identity transform.
+    """
+    store = imread(he_path, aszarr=True, level=0)
+    image = da.from_zarr(zarr.open(store, mode="r"))
+    if image.shape[2:] != (len(RGB_CHANNELS),):
+        raise ValueError(f"Expected (y, x, 3) RGB image, got {image.shape}.")
+    # TIFF tiles are 256 or 512 px; larger blocks keep task graph small
+    image = image.rechunk((IMAGE_CHUNK * 2, IMAGE_CHUNK * 2, len(RGB_CHANNELS)))
+    if downsample > 1:
+        image = da.coarsen(
+            np.mean, image, {0: downsample, 1: downsample}, trim_excess=True
+        )
+        image = da.round(image).astype("uint8")
+    image = image.transpose(2, 0, 1).rechunk((1, IMAGE_CHUNK, IMAGE_CHUNK))
+
+    # Halve until longest side fits one tile
+    n_extra = max(0, math.ceil(math.log2(max(image.shape[1:]) / IMAGE_CHUNK)))
+
+    return Image2DModel.parse(
+        image,
+        dims=("c", "y", "x"),
+        c_coords=list(RGB_CHANNELS),
+        scale_factors=[2] * n_extra,
+        chunks=(1, IMAGE_CHUNK, IMAGE_CHUNK),
+        transformations={"global": Identity()},
+    )
+
+
+# Function to read pixel size of image's level s0 from Space Ranger
+def scan_microns_per_pixel(outs: Path, downsample: int) -> float:
+    """
+    Compute microns per pixel of image's level s0 from Space Ranger's scale
+    factors, for viewer's scale bar.
+
+    Space Ranger shapes are in pixels, not microns, so it cannot be derived
+    from them as for Xenium.
+
+    Parameters:
+    -----------
+    outs: pathlib.Path
+      Space Ranger outs directory, whose scale factors give scan's size.
+    downsample: int
+      Factor applied to scan before level s0.
+
+    Returns:
+    --------
+    microns: float
+      Microns per pixel of level s0.
+    """
+    factors_path = outs / HD_SEGMENTED / "spatial" / "scalefactors_json.json"
+    with open(factors_path) as handle:
+        return json.load(handle)["microns_per_pixel"] * downsample
+
+
+def prepare_visium_hd(
+    source_path: Path, output_path: str | None, options: dict[str, Any]
+) -> None:
+    """
+    Convert one Visium HD sample, segmented into cells by Space Ranger, to
+    SpatialData.
+
+    Reads Space Ranger's 'segmented_outputs' and full-resolution H&E scan,
+    which Space Ranger keeps outside its output. Store's frame is pixels of
+    pyramid's first level, scan shrunk HD_DOWNSAMPLE times; polygons stay in
+    full-resolution pixels under Scale. Annotations CSV adds embeddings and
+    set lists and keeps only cells it lists; without it, Space Ranger's own
+    UMAP and clusters are used.
+
+    Parameters:
+    -----------
+    source_path: pathlib.Path
+      Space Ranger 'outs' folder.
+    output_path: str or None
+      Output store, relative to data directory.
+    options: dict
+      'image_path' (full-resolution H&E TIFF), 'annotations_path' (CSV or
+      None), 'sample' (sample's value in CSV's 'sample' column, required with
+      CSV) and 'overwrite'.
+
+    Returns:
+    --------
+    None
+    """
+    annotations_path = options.get("annotations_path", None)
+    sample = options.get("sample", None)
+    if annotations_path is not None and not sample:
+        raise ValueError("A sample name is required with an annotations CSV")
+    final_output_path = check_paths(source_path, output_path, options)
+    segmented = source_path / HD_SEGMENTED
+    scale = 1 / HD_DOWNSAMPLE
+
+    adata = read_10x_h5(segmented / "filtered_feature_cell_matrix.h5")
+    adata.var_names_make_unique()
+
+    if annotations_path is not None:
+        cells = read_visium_annotations(annotations_path, sample)
+    else:
+        cells = read_spaceranger_analysis(segmented)
+    if cells is not None:
+        missing = cells.index.difference(adata.obs_names)
+        if len(missing):
+            raise ValueError(f"{len(missing)} annotated cells absent from {segmented}")
+        n_dropped = adata.n_obs - len(cells)
+        adata = adata[cells.index].copy()
+        print(f"Kept {adata.n_obs} annotated cells, dropped {n_dropped}")
+
+    cell_shapes = read_polygons(segmented / "cell_segmentations.geojson", adata.obs_names, scale)
+    nuclei = read_polygons(segmented / "nucleus_segmentations.geojson", adata.obs_names, scale)
+    if len(cell_shapes) != adata.n_obs or not cell_shapes.index.is_unique:
+        raise ValueError(f"{len(cell_shapes)} cell polygons for {adata.n_obs} cells")
+    print(f"{len(cell_shapes)} cell and {len(nuclei)} nucleus polygons")
+
+    # Centroids in full-resolution pixels, and in frame polygons are drawn in
+    centroids = cell_shapes.geometry.centroid.reindex(adata.obs_names)
+    adata.obsm["spatial"] = np.column_stack([centroids.x, centroids.y])
+    table, embeddings = build_visium_table(
+        adata, cells, adata.obsm["spatial"] * scale, region=HD_CELLS
+    )
+    print(f"Cells: {table.n_obs}, genes: {table.n_vars}, embeddings: {embeddings}")
+
+    sdata = SpatialData(
+        images={VISIUM_IMAGE: build_he_pyramid(options["image_path"], HD_DOWNSAMPLE)},
+        shapes={HD_CELLS: cell_shapes, HD_NUCLEI: nuclei},
+        tables={"table": table},
+    )
+    # Few threads bound memory while image is read and written tile by tile
+    with dask.config.set(scheduler="threads", num_workers=4):
+        write_with_backup(final_output_path, sdata.write)
+
+    set_rgb_channel_rendering(final_output_path, VISIUM_IMAGE)
+    image_group = zarr.open_group(final_output_path / "images" / VISIUM_IMAGE, mode="r+")
+    image_group.attrs.update(
+        microns_per_pixel=scan_microns_per_pixel(source_path, HD_DOWNSAMPLE)
+    )
     # Consolidated metadata written by sdata.write predates attributes above
     zarr.consolidate_metadata(str(final_output_path))

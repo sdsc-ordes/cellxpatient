@@ -7,8 +7,9 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import pytest
+import tifffile
 from scipy.sparse import csr_matrix
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
 from spatialdata import SpatialData
 from spatialdata.models import PointsModel, ShapesModel, TableModel
 from spatialdata.transformations import Scale, get_transformation
@@ -17,11 +18,15 @@ from cellxpatient.preprocess import (
     add_global_centroids,
     add_visium_annotations,
     build_he_image,
+    build_he_pyramid,
     microns_per_fullres_pixel,
     prepare_transcripts,
     prepare_visium,
+    prepare_visium_hd,
+    read_polygons,
     read_spaceranger_analysis,
     read_visium_annotations,
+    scan_microns_per_pixel,
 )
 from cellxpatient.settings import CENTROIDS_KEY
 
@@ -284,3 +289,56 @@ def test_read_spaceranger_analysis_without_analysis(tmp_path: Path):
 def test_prepare_visium_needs_sample_for_folder(tmp_path: Path):
     with pytest.raises(ValueError, match="sample name is required"):
         prepare_visium(tmp_path, "visium", {})
+
+
+def test_read_polygons_keeps_given_cells_in_pixels(tmp_path: Path):
+    geojson_path = tmp_path / "cells.geojson"
+    cells = gpd.GeoDataFrame(
+        {"cell_id": [1, 2, 3]},
+        geometry=[box(0, 0, 4, 4), box(10, 0, 14, 4), box(20, 0, 24, 4)],
+        crs="EPSG:4326",
+    )
+    cells.to_file(geojson_path, driver="GeoJSON")
+
+    scale = 0.5
+    shapes = read_polygons(
+        geojson_path, pd.Index(["cellid_000000001-1", "cellid_000000003-1"]), scale
+    )
+
+    assert shapes.index.tolist() == ["cellid_000000001-1", "cellid_000000003-1"]
+    # GeoJSON's implied world coordinates dropped: these are pixels
+    assert shapes.crs is None
+    assert get_transformation(shapes, "global").to_affine_matrix(
+        input_axes=("x", "y"), output_axes=("x", "y")
+    )[0, 0] == scale
+
+
+def test_build_he_pyramid_downsamples_rgb_scan(tmp_path: Path):
+    he_path = tmp_path / "he.tif"
+    scan = np.zeros((8, 12, 3), dtype="uint8")
+    scan[:, :6] = 200
+    tifffile.imwrite(he_path, scan, tile=(16, 16))
+
+    image = build_he_pyramid(he_path, 2)
+
+    level = image["scale0"]["image"]
+    assert level.dims == ("c", "y", "x")
+    assert level.shape == (3, 4, 6)
+    assert level.dtype == np.uint8
+    assert level.values[0, 0].tolist() == [200, 200, 200, 0, 0, 0]
+
+
+def test_scan_microns_per_pixel_scales_by_downsample(tmp_path: Path):
+    spatial = tmp_path / "segmented_outputs" / "spatial"
+    spatial.mkdir(parents=True)
+    microns = 0.25
+    (spatial / "scalefactors_json.json").write_text(json.dumps({"microns_per_pixel": microns}))
+
+    assert scan_microns_per_pixel(tmp_path, 2) == 2 * microns
+
+
+def test_prepare_visium_hd_needs_sample_with_annotations(tmp_path: Path):
+    csv_path = tmp_path / "annotations.csv"
+    csv_path.write_text("cell_id,sample,cluster\n")
+    with pytest.raises(ValueError, match="sample name is required"):
+        prepare_visium_hd(tmp_path, "visium_hd", {"annotations_path": csv_path})
