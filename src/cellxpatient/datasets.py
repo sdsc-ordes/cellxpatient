@@ -39,6 +39,10 @@ SPATIALDATA_DEFAULTS = {
 
 SAMPLE_ID_DEFAULT = "sample"
 
+# featureType keeping metrics apart from genes; also metric channel's obsType,
+# which labels its layer row
+METRIC_TYPE = "metric"
+
 
 class DatasetError(ValueError):
     """The data on disk doesn't match what the template asks for."""
@@ -232,6 +236,8 @@ def add_spatial_dataset(
 
     # Spots (Visium) get own obsType, which names their layer in viewer
     spots = bool(options.get("obs_spots_path"))
+    # Own file def below, not SpatialDataWrapper option
+    metric_path = options.pop("obs_metric_path", None)
     _ = vitessce_dataset.add_object(
         SpatialDataWrapper(
             sdata_path=str(spatialzarr_path.relative_to(DATA_DIR)),
@@ -288,6 +294,23 @@ def add_spatial_dataset(
                 adata_path=str(table_path.relative_to(DATA_DIR)),
                 obs_locations_path=f"obsm/{CENTROIDS_KEY}",
                 coordination_values={"obsType": "cell"},
+            )
+        )
+
+    # Metric colours own layer of cell polygons; its channel finds values by
+    # featureType, kept apart from genes
+    if metric_path:
+        # SpatialDataWrapper drops obs_feature_column_paths, hence plain AnnData
+        _ = vitessce_dataset.add_object(
+            AnnDataWrapper(
+                adata_path=str(table_path.relative_to(DATA_DIR)),
+                obs_feature_column_paths=[
+                    metric_path.removeprefix("tables/table/")
+                ],
+                coordination_values={
+                    "obsType": METRIC_TYPE,
+                    "featureType": METRIC_TYPE,
+                },
             )
         )
 

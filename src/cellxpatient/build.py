@@ -19,6 +19,7 @@ from vitessce.config import (
 
 from cellxpatient.datasets import (
     ANNDATA_DEFAULTS,
+    METRIC_TYPE,
     SPATIALDATA_DEFAULTS,
     get_dataset_data,
     prepare_datasets,
@@ -387,7 +388,8 @@ def add_segmentation_layer_coordination(
 ) -> None:
     layers = [
         {
-            "fileUid": channel.replace("_channel", ""),
+            # Metric layer reuses cells' file def: same element, so polygons load once
+            "fileUid": "cell" if channel == "metric_channel" else channel.replace("_channel", ""),
             "segmentationChannel": CL([
                 layers_data[channel]
             ]),
@@ -492,6 +494,19 @@ def add_coordination_space(  # noqa: PLR0913, PLR0917
                             {**earlier_scopes, **scopes}
                         ) for channel in ["cell_channel", "nucleus_channel"] if channel in layer_data
                     }
+                    metric_path = template_datasets[dataset].get("data", {}).get("obs_metric_path")
+                    if "metric_channel" in layer_data and metric_path:
+                        # First, so below cells: filled layers above steal hover.
+                        # Column comes from dataset, as spot radius does
+                        layers = {
+                            "metric_channel": {
+                                "obsType": METRIC_TYPE,
+                                "featureType": METRIC_TYPE,
+                                "featureSelection": [metric_path.split("/")[-1]],
+                                **resolve_layer_values(layer_data["metric_channel"], scopes),
+                            },
+                            **layers,
+                        }
                     add_segmentation_layer_coordination(vc, dataset_uid, views_to_link, layers)
                 if layer_name == "spot_layer":
                     # Spot sizes differ per store, so radius is read from data

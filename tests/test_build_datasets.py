@@ -270,3 +270,112 @@ def test_spot_layer_reads_radius_from_store(
     assert list(space["spatialSpotRadius"].values()) == [4.5]
     assert list(space["spatialSpotFilled"].values()) == [True]
     assert "spotLayer" in space
+
+
+METRIC_OPTIONS = {
+    "obs_metric_path": "tables/table/obs/transcript_counts",
+}
+
+
+@pytest.fixture
+def metric_store(data_dir: Path, spatial_zarr: str) -> str:
+    root = zarr.open_group(data_dir / spatial_zarr, mode="r+")
+    root.require_group(METRIC_OPTIONS["obs_metric_path"])
+    return spatial_zarr
+
+
+def write_segmentation_template(
+    template: Callable[..., Path],
+    data: dict[str, Any] | None,
+) -> Path:
+    template_path = template(dataset_type="spatialdata_zarr", data=data)
+    with open(template_path) as handle:
+        content = yaml.safe_load(handle)
+    content["views"] = {
+        view: {"datasets": ["dataset_test"], "grid_xywh": [0, 0, 1, 1]}
+        for view in ("spatial", "layer_controller")
+    }
+    content["coordination"] = {
+        "global": {
+            "datasets": ["dataset_test"],
+            "views": [],
+            "values": {"obsType": "cell"},
+            "per_layer": {
+                "segmentation_layer": {
+                    "cell_channel": {"inherit": True},
+                    "metric_channel": {"values": {"spatialSegmentationFilled": True}},
+                    "views": ["spatial", "layer_controller"],
+                }
+            },
+        }
+    }
+    with open(template_path, "w") as handle:
+        yaml.safe_dump(content, handle)
+    return template_path
+
+
+def read_layers(config: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    space = config["coordinationSpace"]
+    meta_by = next(iter(space["metaCoordinationScopesBy"].values()))
+    layer_scopes = next(iter(space["metaCoordinationScopes"].values()))["segmentationLayer"]
+    layers = []
+    for layer in layer_scopes:
+        channel = meta_by["segmentationLayer"]["segmentationChannel"][layer][0]
+        values = {
+            coord_type: space[coord_type][scopes[channel]]
+            for coord_type, scopes in meta_by["segmentationChannel"].items()
+            if channel in scopes
+        }
+        layers.append((space["fileUid"][layer], values))
+    return layers
+
+
+def test_metric_column_gets_own_file(
+    build_config: Callable[...,dict[str,Any]],
+    template: Callable[..., Path],
+    metric_store: str,
+) -> None:
+    config = build_config(template(dataset_type="spatialdata_zarr", data=METRIC_OPTIONS))
+
+    metric_file = next(file for file in config["datasets"][0]["files"]
+        if "obsFeatureColumns" in file["options"])
+
+    assert metric_file["url"] == f"{DATA_URL}/{metric_store}/tables/table"
+    assert metric_file["options"]["obsFeatureColumns"] == [{"path": "obs/transcript_counts"}]
+    assert metric_file["coordinationValues"] == {"obsType": "metric", "featureType": "metric"}
+
+
+def test_metric_layer_below_cells_on_cell_polygons(
+    build_config: Callable[...,dict[str,Any]],
+    template: Callable[..., Path],
+    metric_store: str,
+) -> None:
+    config = build_config(write_segmentation_template(template, METRIC_OPTIONS))
+
+    (metric_uid, metric), (cell_uid, cell) = read_layers(config)
+
+    assert metric_uid == cell_uid == "cell"
+    assert cell["obsType"] == "cell"
+    assert metric["obsType"] == "metric"
+    assert metric["featureType"] == "metric"
+    assert metric["featureSelection"] == ["transcript_counts"]
+    assert metric["spatialSegmentationFilled"] is True
+
+
+def test_no_metric_layer_without_metric_column(
+    build_config: Callable[...,dict[str,Any]],
+    template: Callable[..., Path],
+) -> None:
+    config = build_config(write_segmentation_template(template, None))
+
+    files = config["datasets"][0]["files"]
+    assert not [file for file in files if "obsFeatureColumns" in file["options"]]
+    assert [values["obsType"] for _, values in read_layers(config)] == ["cell"]
+
+
+def test_missing_metric_column_raises(
+    build_config: Callable[...,dict[str,Any]],
+    template: Callable[..., Path],
+) -> None:
+    with pytest.raises(DatasetError, match="transcript_counts"):
+        _ = build_config(template(dataset_type="spatialdata_zarr", data=METRIC_OPTIONS))
