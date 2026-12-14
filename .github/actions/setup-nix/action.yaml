@@ -1,13 +1,5 @@
 name: "Setup Nix Environment"
-description: "Sets up Nix and Cachix"
-
-inputs:
-  cachix_cache_name:
-    description: "Cachix cache name"
-    required: true
-  cachix_auth_token:
-    description: "Cachix authentication token"
-    required: true
+description: "Sets up Nix, with public binary caches and a store cache"
 
 runs:
   using: "composite"
