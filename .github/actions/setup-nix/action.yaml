@@ -4,7 +4,7 @@ description: "Sets up Nix, with public binary caches and a store cache"
 runs:
   using: "composite"
   steps:
-    - uses: cachix/install-nix-action@v31
+    - uses: cachix/install-nix-action@v32
       with:
         extra_nix_config: |
           extra-substituters = https://nix-community.cachix.org https://devenv.cachix.org
