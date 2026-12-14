@@ -1,0 +1,360 @@
+{
+  "version": "1.0.17",
+  "name": "Visium HD Mouse Brain Example - Spatial Data",
+  "description": "Visualization of gene expression in spatial transcriptomics",
+  "datasets": [
+    {
+      "uid": "A",
+      "name": "visium_hd_mouse_brain",
+      "files": [
+        {
+          "fileType": "shapes.spatialdata.zarr",
+          "url": "/data/processed/visium_hd_mouse_brain.zarr",
+          "options": {
+            "path": "shapes/nucleus_boundaries"
+          },
+          "coordinationValues": {
+            "obsType": "nucleus",
+            "fileUid": "nucleus"
+          }
+        },
+        {
+          "fileType": "shapes.spatialdata.zarr",
+          "url": "/data/processed/visium_hd_mouse_brain.zarr",
+          "options": {
+            "path": "shapes/cell_boundaries"
+          },
+          "coordinationValues": {
+            "obsType": "cell",
+            "fileUid": "cell"
+          }
+        },
+        {
+          "fileType": "spatialdata.zarr",
+          "url": "/data/processed/visium_hd_mouse_brain.zarr",
+          "options": {
+            "obsFeatureMatrix": {
+              "path": "tables/table/X"
+            },
+            "obsSets": {
+              "obsSets": [
+                {
+                  "name": "Clusters",
+                  "path": "tables/table/obs/clusters"
+                }
+              ],
+              "tablePath": "tables/table"
+            },
+            "image": {
+              "path": "images/he"
+            },
+            "obsEmbedding": [
+              {
+                "path": "tables/table/obsm/X_umap",
+                "dims": [
+                  0,
+                  1
+                ],
+                "embeddingType": "UMAP"
+              }
+            ]
+          },
+          "coordinationValues": {
+            "obsType": "cell",
+            "featureType": "gene",
+            "featureValueType": "expression"
+          }
+        },
+        {
+          "fileType": "anndata.zarr",
+          "url": "/data/processed/visium_hd_mouse_brain.zarr/tables/table",
+          "options": {
+            "obsLocations": {
+              "path": "obsm/spatial_global"
+            }
+          },
+          "coordinationValues": {
+            "obsType": "cell"
+          }
+        }
+      ]
+    }
+  ],
+  "coordinationSpace": {
+    "dataset": {
+      "A": "A"
+    },
+    "embeddingType": {
+      "A": "UMAP"
+    },
+    "featureSelection": {
+      "A": null
+    },
+    "featureType": {
+      "A": "gene"
+    },
+    "featureValueColormapRange": {
+      "A": [
+        0.0,
+        0.5
+      ]
+    },
+    "featureValueType": {
+      "A": "expression"
+    },
+    "obsColorEncoding": {
+      "A": "geneSelection",
+      "init_A_obsSegmentations_0": "spatialChannelColor"
+    },
+    "obsSetSelection": {
+      "A": null
+    },
+    "obsType": {
+      "A": "cell",
+      "init_A_obsSegmentations_0": "nucleus"
+    },
+    "segmentationLayer": {
+      "init_A_obsSegmentations_0": "__dummy__",
+      "init_A_obsSegmentations_1": "__dummy__"
+    },
+    "fileUid": {
+      "init_A_obsSegmentations_0": "cell",
+      "init_A_obsSegmentations_1": "nucleus"
+    },
+    "segmentationChannel": {
+      "init_A_obsSegmentations_0": "__dummy__",
+      "init_A_obsSegmentations_1": "__dummy__"
+    },
+    "spatialSegmentationFilled": {
+      "init_A_obsSegmentations_0": false,
+      "init_A_obsSegmentations_1": true
+    },
+    "spatialChannelColor": {
+      "init_A_obsSegmentations_0": [
+        0,
+        0,
+        139
+      ]
+    },
+    "metaCoordinationScopes": {
+      "init_A_obsSegmentations_0": {
+        "segmentationLayer": [
+          "init_A_obsSegmentations_0",
+          "init_A_obsSegmentations_1"
+        ]
+      }
+    },
+    "metaCoordinationScopesBy": {
+      "init_A_obsSegmentations_0": {
+        "segmentationLayer": {
+          "fileUid": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+          },
+          "segmentationChannel": {
+            "init_A_obsSegmentations_0": [
+              "init_A_obsSegmentations_0"
+            ],
+            "init_A_obsSegmentations_1": [
+              "init_A_obsSegmentations_1"
+            ]
+          }
+        },
+        "segmentationChannel": {
+          "spatialSegmentationFilled": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+          },
+          "featureSelection": {
+            "init_A_obsSegmentations_0": "A"
+          },
+          "featureType": {
+            "init_A_obsSegmentations_0": "A"
+          },
+          "featureValueColormapRange": {
+            "init_A_obsSegmentations_0": "A"
+          },
+          "featureValueType": {
+            "init_A_obsSegmentations_0": "A"
+          },
+          "obsColorEncoding": {
+            "init_A_obsSegmentations_0": "A",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_0"
+          },
+          "obsSetSelection": {
+            "init_A_obsSegmentations_0": "A"
+          },
+          "obsType": {
+            "init_A_obsSegmentations_0": "A",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_0"
+          },
+          "spatialChannelColor": {
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_0"
+          }
+        }
+      }
+    }
+  },
+  "layout": [
+    {
+      "component": "description",
+      "coordinationScopes": {
+        "dataset": "A"
+      },
+      "x": 0,
+      "y": 0,
+      "w": 2,
+      "h": 1,
+      "props": {
+        "description": "Example view of Visium HD data (10x Genomics public dataset Visium_HD_3prime_Mouse_Brain), with Space Ranger's cell segmentation, UMAP and clusters"
+      }
+    },
+    {
+      "component": "featureList",
+      "coordinationScopes": {
+        "dataset": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 0,
+      "y": 6,
+      "w": 2,
+      "h": 2,
+      "props": {
+        "enableMultiSelect": true,
+        "requireShiftForMultiSelect": false
+      }
+    },
+    {
+      "component": "layerControllerBeta",
+      "coordinationScopes": {
+        "dataset": "A",
+        "metaCoordinationScopes": [
+          "init_A_obsSegmentations_0"
+        ],
+        "metaCoordinationScopesBy": [
+          "init_A_obsSegmentations_0"
+        ]
+      },
+      "x": 0,
+      "y": 2,
+      "w": 2,
+      "h": 2
+    },
+    {
+      "component": "obsSets",
+      "coordinationScopes": {
+        "dataset": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 0,
+      "y": 4,
+      "w": 2,
+      "h": 2
+    },
+    {
+      "component": "scatterplot",
+      "coordinationScopes": {
+        "dataset": "A",
+        "embeddingType": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 7,
+      "y": 0,
+      "w": 5,
+      "h": 4
+    },
+    {
+      "component": "spatialBeta",
+      "coordinationScopes": {
+        "dataset": "A",
+        "metaCoordinationScopes": [
+          "init_A_obsSegmentations_0"
+        ],
+        "metaCoordinationScopesBy": [
+          "init_A_obsSegmentations_0"
+        ]
+      },
+      "x": 2,
+      "y": 0,
+      "w": 5,
+      "h": 8
+    },
+    {
+      "component": "status",
+      "coordinationScopes": {
+        "dataset": "A"
+      },
+      "x": 0,
+      "y": 1,
+      "w": 2,
+      "h": 1
+    },
+    {
+      "component": "obsSetFeatureValueDistribution",
+      "coordinationScopes": {
+        "dataset": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 7,
+      "y": 4,
+      "w": 5,
+      "h": 4
+    }
+  ],
+  "initStrategy": "auto",
+  "clxptOptions": {
+    "micronsPerUnit": 0.5477215489138123,
+    "setOrder": {
+      "Clusters": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24"
+      ]
+    }
+  }
+}
