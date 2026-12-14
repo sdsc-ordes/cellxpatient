@@ -95,6 +95,14 @@ def parse_args() -> argparse.Namespace:
               "which keeps it outside its output."),
     )
     _ = preprocess_command.add_argument(
+        "--rotate",
+        default=0,
+        type=int,
+        choices=[0, 90, 180, 270],
+        help=("For Visium HD only: turn the sample clockwise by this many degrees, image and "
+              "outlines alike, since the viewer cannot rotate it."),
+    )
+    _ = preprocess_command.add_argument(
         "--annotations",
         default=None,
         type=existing_file,
@@ -202,6 +210,7 @@ def main():
                 output_path = args.output,
                 options = {
                     "image_path": Path(args.image),
+                    "rotate": args.rotate,
                     "annotations_path": args.annotations,
                     "sample": args.sample,
                     "overwrite": args.overwrite

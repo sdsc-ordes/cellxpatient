@@ -23,6 +23,7 @@ from cellxpatient.preprocess import (
     prepare_transcripts,
     prepare_visium,
     prepare_visium_hd,
+    quarter_turn_matrix,
     read_polygons,
     read_spaceranger_analysis,
     read_visium_annotations,
@@ -342,3 +343,20 @@ def test_prepare_visium_hd_needs_sample_with_annotations(tmp_path: Path):
     csv_path.write_text("cell_id,sample,cluster\n")
     with pytest.raises(ValueError, match="sample name is required"):
         prepare_visium_hd(tmp_path, "visium_hd", {"annotations_path": csv_path})
+
+
+@pytest.mark.parametrize("degrees", [90, 180, 270])
+def test_quarter_turn_matrix_follows_rotated_image(tmp_path: Path, degrees: int):
+    he_path = tmp_path / "he.tif"
+    height, width, row, col, marked = 4, 6, 1, 4, 255
+    scan = np.zeros((height, width, 3), dtype="uint8")
+    scan[row, col] = marked
+    tifffile.imwrite(he_path, scan, tile=(16, 16))
+
+    image = build_he_pyramid(he_path, 1, degrees)
+    x, y, _ = quarter_turn_matrix(degrees, width, height) @ [col + 0.5, row + 0.5, 1.0]
+
+    # Marked pixel's centre lands on same pixel of rotated image
+    rotated = image["scale0"]["image"].values[0]
+    assert rotated[int(y), int(x)] == marked
+    assert rotated.sum() == marked

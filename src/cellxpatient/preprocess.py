@@ -1208,8 +1208,75 @@ def prepare_visium(
     zarr.consolidate_metadata(str(final_output_path))
 
 
+# Function to build clockwise quarter-turn rotation of image frame
+def quarter_turn_matrix(degrees: int, width: int, height: int) -> np.ndarray:
+    """
+    Build affine matrix rotating global pixel frame clockwise by quarter turns.
+
+    y axis points down, so clockwise on screen. Translation keeps rotated
+    image in positive quadrant with origin at its top-left corner, so image
+    stays on identity transform.
+
+    Parameters:
+    -----------
+    degrees: int
+      Clockwise rotation: 90, 180 or 270.
+    width: int
+      Image width in global pixels, before rotation.
+    height: int
+      Image height in global pixels, before rotation.
+
+    Returns:
+    --------
+    matrix: numpy.ndarray
+      3x3 affine matrix acting on (x, y, 1) column vectors.
+    """
+    matrices = {
+        90: [[0, -1, height], [1, 0, 0], [0, 0, 1]],
+        180: [[-1, 0, width], [0, -1, height], [0, 0, 1]],
+        270: [[0, 1, 0], [-1, 0, width], [0, 0, 1]],
+    }
+
+    return np.array(matrices[degrees], dtype="float64")
+
+
+# Function to apply 3x3 affine matrix to polygons
+def transform_geometry(geometry: gpd.GeoSeries, matrix: np.ndarray) -> gpd.GeoSeries:
+    """
+    Apply affine matrix acting on (x, y, 1) to shapely geometries.
+
+    Parameters:
+    -----------
+    geometry: geopandas.GeoSeries
+      Polygons to transform.
+    matrix: numpy.ndarray
+      3x3 affine matrix, e.g. from quarter_turn_matrix().
+
+    Returns:
+    --------
+    transformed: geopandas.GeoSeries
+      Transformed polygons, same index.
+    """
+    m = matrix
+
+    # shapely order: x' = a x + b y + xoff, y' = d x + e y + yoff
+    return geometry.affine_transform([
+        m[0, 0],
+        m[0, 1],
+        m[1, 0],
+        m[1, 1],
+        m[0, 2],
+        m[1, 2],
+    ])
+
+
 # Function to read Space Ranger polygons of kept cells
-def read_polygons(geojson_path: Path, cell_ids: pd.Index, scale: float):
+def read_polygons(
+    geojson_path: Path,
+    cell_ids: pd.Index,
+    scale: float,
+    rotation: np.ndarray | None = None,
+):
     """
     Read Space Ranger cell or nucleus polygons, keeping only given cells.
 
@@ -1221,6 +1288,8 @@ def read_polygons(geojson_path: Path, cell_ids: pd.Index, scale: float):
       Cell ids to keep ('cellid_...-1').
     scale: float
       Factor from full-resolution pixels to global frame.
+    rotation: numpy.ndarray or None
+      3x3 affine matrix turning full-resolution coordinates with sample.
 
     Returns:
     --------
@@ -1231,9 +1300,12 @@ def read_polygons(geojson_path: Path, cell_ids: pd.Index, scale: float):
     ids = frame["cell_id"].map(lambda n: f"cellid_{int(n):09d}-1")
     frame = frame[ids.isin(cell_ids)]
     ids = ids[frame.index]
+    geometry = frame.geometry
+    if rotation is not None:
+        geometry = transform_geometry(geometry, rotation)
     # GeoJSON implies world coordinates (WGS 84); these are pixels
     frame = gpd.GeoDataFrame(
-        geometry=frame.geometry.values,
+        geometry=geometry.values,
         index=pd.Index(ids.to_numpy(dtype=object), name="cell_id"),
     ).set_crs(None, allow_override=True)
 
@@ -1243,7 +1315,7 @@ def read_polygons(geojson_path: Path, cell_ids: pd.Index, scale: float):
 
 
 # Function to build RGB pyramid of H&E scan
-def build_he_pyramid(he_path: Path, downsample: int):
+def build_he_pyramid(he_path: Path, downsample: int, rotate: int = 0):
     """
     Read H&E TIFF lazily and wrap it as multiscale RGB image element.
 
@@ -1253,6 +1325,8 @@ def build_he_pyramid(he_path: Path, downsample: int):
       Full-resolution (OME or Big) TIFF used by Space Ranger as tissue image.
     downsample: int
       Integer factor applied before level s0.
+    rotate: int
+      Clockwise rotation: 0, 90, 180 or 270.
 
     Returns:
     --------
@@ -1270,6 +1344,8 @@ def build_he_pyramid(he_path: Path, downsample: int):
             np.mean, image, {0: downsample, 1: downsample}, trim_excess=True
         )
         image = da.round(image).astype("uint8")
+    if rotate:
+        image = da.rot90(image, k=-rotate // 90, axes=(0, 1))
     image = image.transpose(2, 0, 1).rechunk((1, IMAGE_CHUNK, IMAGE_CHUNK))
 
     # Halve until longest side fits one tile
@@ -1321,7 +1397,8 @@ def prepare_visium_hd(
     Reads Space Ranger's 'segmented_outputs' and full-resolution H&E scan,
     which Space Ranger keeps outside its output. Store's frame is pixels of
     pyramid's first level, scan shrunk HD_DOWNSAMPLE times; polygons stay in
-    full-resolution pixels under Scale. Annotations CSV adds embeddings and
+    full-resolution pixels under Scale. Rotation turns image and polygons
+    alike, since viewer cannot rotate sample. Annotations CSV adds embeddings and
     set lists and keeps only cells it lists; without it, Space Ranger's own
     UMAP and clusters are used.
 
@@ -1334,7 +1411,7 @@ def prepare_visium_hd(
     options: dict
       'image_path' (full-resolution H&E TIFF), 'annotations_path' (CSV or
       None), 'sample' (sample's value in CSV's 'sample' column, required with
-      CSV) and 'overwrite'.
+      CSV), 'rotate' (clockwise degrees: 0, 90, 180 or 270) and 'overwrite'.
 
     Returns:
     --------
@@ -1363,8 +1440,27 @@ def prepare_visium_hd(
         adata = adata[cells.index].copy()
         print(f"Kept {adata.n_obs} annotated cells, dropped {n_dropped}")
 
-    cell_shapes = read_polygons(segmented / "cell_segmentations.geojson", adata.obs_names, scale)
-    nuclei = read_polygons(segmented / "nucleus_segmentations.geojson", adata.obs_names, scale)
+    # Lazy; built first, as geometry turns within its frame
+    rotate = options.get("rotate", 0)
+    image = build_he_pyramid(options["image_path"], HD_DOWNSAMPLE, rotate)
+    rotation = None
+    if rotate:
+        _, height, width = image["scale0"]["image"].shape
+        if rotate in (90, 270):
+            width, height = height, width
+        # Rotation of image frame, conjugated to full-resolution pixels
+        to_frame = np.diag([scale, scale, 1.0])
+        rotation = (
+            np.linalg.inv(to_frame) @ quarter_turn_matrix(rotate, width, height) @ to_frame
+        )
+        print(f"Rotated {rotate} degrees clockwise")
+
+    cell_shapes = read_polygons(
+        segmented / "cell_segmentations.geojson", adata.obs_names, scale, rotation
+    )
+    nuclei = read_polygons(
+        segmented / "nucleus_segmentations.geojson", adata.obs_names, scale, rotation
+    )
     if len(cell_shapes) != adata.n_obs or not cell_shapes.index.is_unique:
         raise ValueError(f"{len(cell_shapes)} cell polygons for {adata.n_obs} cells")
     print(f"{len(cell_shapes)} cell and {len(nuclei)} nucleus polygons")
@@ -1378,7 +1474,7 @@ def prepare_visium_hd(
     print(f"Cells: {table.n_obs}, genes: {table.n_vars}, embeddings: {embeddings}")
 
     sdata = SpatialData(
-        images={VISIUM_IMAGE: build_he_pyramid(options["image_path"], HD_DOWNSAMPLE)},
+        images={VISIUM_IMAGE: image},
         shapes={HD_CELLS: cell_shapes, HD_NUCLEI: nuclei},
         tables={"table": table},
     )
