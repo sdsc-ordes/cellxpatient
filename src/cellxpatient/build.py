@@ -21,6 +21,7 @@ from cellxpatient.datasets import (
     prepare_datasets,
     read_config_microns_per_unit,
     read_config_set_order,
+    read_spot_radius,
 )
 from cellxpatient.settings import DATA_DIR, DATA_URL
 
@@ -195,6 +196,26 @@ def add_segmentation_layer_coordination(
     )
 
 
+def add_spot_layer_coordination(
+    vc: VitessceConfig,
+    dataset_uid: str,
+    views: list[VitessceConfigView],
+    values: dict[str, Any],
+) -> None:
+    _ = vc.link_views_by_dict(
+        views,
+        {
+            "spotLayer": CL([
+                values
+            ])
+        },
+        scope_prefix=get_initial_coordination_scope_prefix(
+            dataset_uid,
+            "obsSpots",
+        ),
+    )
+
+
 def resolve_layer_values(
     layer: dict[str, Any],
     scopes: dict[str, Any]
@@ -214,12 +235,13 @@ def resolve_layer_values(
     return {**values, **inherited}
 
 
-def add_coordination_space(
+def add_coordination_space(  # noqa: PLR0913, PLR0917
     vc: VitessceConfig,
     coordination_space: dict[str, Any],
     views: dict[str, dict[str, VitessceConfigView]],
     vitessce_datasets: dict[str, VitessceConfigDataset],
     earlier_scopes: dict[str, VitessceConfigCoordinationScope],
+    template_datasets: dict[str, Any],
 ) -> dict[str, VitessceConfigCoordinationScope]:
 
     # Define views to link per dataset
@@ -260,6 +282,13 @@ def add_coordination_space(
                         ) for channel in ["cell_channel", "nucleus_channel"] if channel in layer_data
                     }
                     add_segmentation_layer_coordination(vc, dataset_uid, views_to_link, layers)
+                if layer_name == "spot_layer":
+                    # Spot sizes differ per store, so radius is read from data
+                    values = {
+                        "spatialSpotRadius": read_spot_radius(template_datasets[dataset]),
+                        **resolve_layer_values(layer_data, {**earlier_scopes, **scopes}),
+                    }
+                    add_spot_layer_coordination(vc, dataset_uid, views_to_link, values)
     return scopes
 
 
@@ -291,7 +320,10 @@ def build_config(
     coordination_scopes: dict[str, dict[str, Any]] = {}
     earlier_scopes: dict[str, VitessceConfigCoordinationScope] = {}
     for space_name, coordination_space in template["coordination"].items():
-        coordination_scopes[space_name] = add_coordination_space(vc, coordination_space, views_per_dataset, vitessce_datasets, earlier_scopes)
+        coordination_scopes[space_name] = add_coordination_space(
+            vc, coordination_space, views_per_dataset, vitessce_datasets,
+            earlier_scopes, datasets
+        )
         earlier_scopes.update(coordination_scopes[space_name])
 
     config_dict = vc.to_dict(base_url=DATA_URL)
