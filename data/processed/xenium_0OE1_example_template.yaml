@@ -9,6 +9,7 @@ datasets:
     data:
       obs_embedding_names: [UMAP]
       obs_embedding_paths: [tables/table/obsm/X_umap]
+      obs_metric_path: tables/table/obs/transcript_counts
       obs_seg_paths: [shapes/nucleus_boundaries, shapes/cell_boundaries]
       obs_set_names: [Clusters]
       obs_set_paths: [tables/table/obs/clusters]
@@ -131,10 +132,22 @@ coordination:
           inherit: true
           # Set every type nucleus sets, or cell takes nucleus's value
           values:
+            # Own scope, as Vitessce gave it while cells were first channel
+            obsHighlight: null
             spatialChannelColor: [255,255,255]
             spatialChannelVisible: true
             spatialSegmentationFilled: false
             spatialSegmentationStrokeWidth: 3.75
+        # Cells coloured by QC column; off by default, as filled layer hides image
+        metric_channel:
+          values:
+            featureValueColormapRange: [0.0, 1.0]
+            obsColorEncoding: geneSelection
+            obsHighlight: null
+            # Set every type other channels set, or metric takes their value
+            spatialChannelColor: [255,255,255]
+            spatialChannelVisible: false
+            spatialSegmentationFilled: true
         nucleus_channel:
           values:
             obsColorEncoding: spatialChannelColor
