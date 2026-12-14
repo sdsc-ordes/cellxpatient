@@ -16,6 +16,10 @@ runs:
         restore-prefixes-first-match: nix-${{ runner.os }}-${{ github.job }}-
         # Fetched flake inputs and evaluation cache, outside /nix
         paths: ~/.cache/nix
+    # Restore extracts as root, leaving ~/.cache unwritable for uv
+    - name: own home cache
+      run: mkdir -p ~/.cache && sudo chown -R "$(id -u):$(id -g)" ~/.cache
+      shell: bash
     - name: bootstrap
       run: nix profile install "./tools/nix#bootstrap"
       shell: bash
