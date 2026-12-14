@@ -18,6 +18,13 @@ runs:
         extra_nix_config: |
           extra-substituters = https://nix-community.cachix.org https://devenv.cachix.org
           extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
+    # Keep built dev shell between runs; key per job, as each enters own shell
+    - uses: nix-community/cache-nix-action@v7
+      with:
+        primary-key: nix-${{ runner.os }}-${{ github.job }}-${{ hashFiles('tools/nix/**') }}
+        restore-prefixes-first-match: nix-${{ runner.os }}-${{ github.job }}-
+        # Fetched flake inputs and evaluation cache, outside /nix
+        paths: ~/.cache/nix
     - name: bootstrap
       run: nix profile install "./tools/nix#bootstrap"
       shell: bash
