@@ -488,6 +488,26 @@ def add_clusters(table: ad.AnnData, csv_path: Path) -> int:
     return n_unassigned
 
 
+# Function to count genes detected per cell
+def add_genes_detected(table: ad.AnnData) -> None:
+    """
+    Store number of genes with non-zero count per cell as obs column.
+
+    Viewer offers it as metric beside counts. 10x matrices hold no explicit
+    zeros, so stored entries per row are genes detected.
+
+    Parameters:
+    -----------
+    table: anndata.AnnData
+      Table with sparse counts in X; obs gains 'genes_detected' in place.
+
+    Returns:
+    --------
+    None
+    """
+    table.obs["genes_detected"] = table.X.getnnz(axis=1).astype("int32")
+
+
 # Function to make integer obs columns loadable as viewer metrics
 def downcast_int64_obs(table: ad.AnnData) -> list[str]:
     """
@@ -682,6 +702,7 @@ def prepare_xenium(
 
     # Write X as sparse matrix
     make_sparse_matrix(adata)
+    add_genes_detected(adata)
     sdata.tables["table"] = adata
 
     # Manually load the OME TIFF in a chunkwise manner
@@ -1012,6 +1033,7 @@ def build_visium_table(
 
     var_columns = [c for c in ("gene_ids", "feature_types") if c in adata.var]
     table = ad.AnnData(X=counts, obs=obs, var=adata.var[var_columns].copy())
+    add_genes_detected(table)
     embeddings = add_visium_annotations(table, spots) if spots is not None else []
     table.obsm["spatial"] = np.asarray(adata.obsm["spatial"], dtype="float64")
     table.obsm[CENTROIDS_KEY] = image_xy
