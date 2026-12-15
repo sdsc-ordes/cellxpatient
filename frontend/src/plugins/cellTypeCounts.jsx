@@ -56,7 +56,8 @@ function findNode(tree, path) {
 }
 
 // Counts per type of first cell-type list with ticked sets, one column per
-// set outside it (lasso regions, other groupings), else whole selection
+// set outside it (lasso regions, other groupings), else whole selection;
+// cells in no set of list are skipped
 function countCellTypes(
   obsSets,
   additionalObsSets,
@@ -92,12 +93,16 @@ function countCellTypes(
         ids: idsOf([path]),
       }))
     : [{ label: `Selected ${obsType}s`, ids: idsOf(selection) }]
+  const outside = new Set()
   const columns = sources.map(({ label, ids }) => {
     const counts = new Map()
     let total = 0
     ids.forEach((id) => {
       const type = typeOf.get(id)
-      if (type === undefined) return
+      if (type === undefined) {
+        outside.add(id)
+        return
+      }
       counts.set(type, (counts.get(type) ?? 0) + 1)
       total += 1
     })
@@ -124,6 +129,7 @@ function countCellTypes(
     columns,
     rows,
     hidden: Math.max(0, others.length - MAX_COLUMNS),
+    outside: outside.size,
   }
 }
 
@@ -148,15 +154,24 @@ function CountsTable({ result, showEmpty, toggleEmpty, obsType }) {
   // Small lasso leaves most types at 0 in every column, burying others
   const isEmpty = ({ type }) => columns.every(({ counts }) => !counts.get(type))
   const empty = result.rows.filter(isEmpty).length
+  const notes = [
+    result.hidden
+      ? `Showing first ${columns.length} of ` +
+        `${columns.length + result.hidden} selections.`
+      : null,
+    result.outside
+      ? `${result.outside.toLocaleString("en")} selected ${obsType}s outside ` +
+        `${result.hierarchy} not counted.`
+      : null,
+  ].filter(Boolean)
   return (
     <div style={{ fontSize: 12 }}>
-      {result.hidden ? (
+      {notes.map((text) => (
         // Card's own div rule otherwise sets 16px, above table's size
-        <div style={{ padding: "2px 6px", fontSize: "inherit" }}>
-          Showing first {columns.length} of {columns.length + result.hidden}{" "}
-          selections.
+        <div key={text} style={{ padding: "2px 6px", fontSize: "inherit" }}>
+          {text}
         </div>
-      ) : null}
+      ))}
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr>
