@@ -83,6 +83,9 @@ coordination:
       featureValueType: expression
       featureSelection: null
       obsColorEncoding: cellSetSelection
+      # Declared, so breakdown follows Cell Sets by link, not by auto-init
+      obsSetColor: null
+      obsSetSelection: null
       sampleType: sample
       sampleSetSelection: []
       sampleSetFilter: []

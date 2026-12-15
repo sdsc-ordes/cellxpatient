@@ -93,6 +93,12 @@
     "obsColorEncoding": {
       "A": "cellSetSelection"
     },
+    "obsSetColor": {
+      "A": null
+    },
+    "obsSetSelection": {
+      "A": null
+    },
     "sampleType": {
       "A": "sample"
     },
@@ -116,6 +122,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A"
@@ -135,6 +143,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A",
@@ -157,6 +167,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A",
@@ -176,6 +188,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A",
@@ -199,6 +213,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A"
@@ -227,6 +243,8 @@
               "featureValueType": "A",
               "featureSelection": "A",
               "obsColorEncoding": "A",
+              "obsSetColor": "A",
+              "obsSetSelection": "A",
               "sampleType": "A",
               "sampleSetSelection": "A",
               "sampleSetFilter": "A"
@@ -245,6 +263,8 @@
               "featureValueType": "A",
               "featureSelection": "A",
               "obsColorEncoding": "A",
+              "obsSetColor": "A",
+              "obsSetSelection": "A",
               "sampleType": "A",
               "sampleSetSelection": "A",
               "sampleSetFilter": "A",
