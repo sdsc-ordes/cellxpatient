@@ -271,7 +271,10 @@
       "x": 8,
       "y": 4,
       "w": 4,
-      "h": 2
+      "h": 2,
+      "props": {
+        "title": "Clusters in Selection"
+      }
     },
     {
       "component": "description",

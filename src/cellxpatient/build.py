@@ -18,6 +18,9 @@ from vitessce.config import (
 )
 
 from cellxpatient.datasets import (
+    ANNDATA_DEFAULTS,
+    SPATIALDATA_DEFAULTS,
+    get_dataset_data,
     prepare_datasets,
     read_config_microns_per_unit,
     read_config_set_order,
@@ -125,6 +128,43 @@ def add_view(
     return view
 
 
+# Function to derive cell type breakdown's title and row lists from its dataset
+def breakdown_props(dataset: dict[str, Any]) -> dict[str, Any]:
+    """
+    Derive cell type breakdown props from dataset's set lists, as template defaults.
+
+    Several cell type lists become its row lists; spot rows come from set lists
+    (often clusters), not cell types, and without cell type list rows come from
+    first set list, so title names what rows are.
+
+    Parameters:
+    -----------
+    dataset: dict
+      Template dataset entry.
+
+    Returns:
+    --------
+    props: dict
+      Breakdown props (rowHierarchies, title) differing from view's defaults.
+    """
+    defaults = ANNDATA_DEFAULTS if dataset["type"] == "anndata_zarr" else SPATIALDATA_DEFAULTS
+    data = get_dataset_data(dataset.get("data", {}), defaults)
+    names = data.get("obs_set_names", [])
+    columns = [path.split("/")[-1] for path in data.get("obs_set_paths", [])]
+    cell_type_lists = [
+        name for name, column in zip(names, columns, strict=True)
+        if "cell type" in f"{name} {column}".lower().replace("_", " ")
+    ]
+    props: dict[str, Any] = {}
+    if len(cell_type_lists) > 1:
+        props["rowHierarchies"] = cell_type_lists
+    if data.get("obs_spots_path"):
+        props["title"] = "Spot Sets in Selection"
+    elif not cell_type_lists and names:
+        props["title"] = f"{names[0]} in Selection"
+    return props
+
+
 def add_views(
     vc: VitessceConfig,
     datasets: dict[str,Any],
@@ -142,12 +182,16 @@ def add_views(
                 vitessce_dataset=datasets[vitessce_dataset_name],
                 vitessce_dataset_name=vitessce_dataset_name
             )
+            props = views[view].get("props", None)
+            if view == "cell_type_counts":
+                # Template props still win over derived ones
+                props = {**breakdown_props(datasets[vitessce_dataset_name]), **(props or {})}
             views_per_dataset[vitessce_dataset_name][view] = add_view(
                 vc,
                 vitessce_dataset,
                 view_name=view,
                 grid=grid,
-                props=views[view].get("props", None),
+                props=props,
             )
     return views_per_dataset
 

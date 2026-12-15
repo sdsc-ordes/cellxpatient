@@ -5,6 +5,7 @@ from cellxpatient.build import (
     TABS_COMPONENT,
     VITESSCE_SCHEMA_VERSION,
     add_views,
+    breakdown_props,
     nest_tab_panels,
     split_tab_panels,
 )
@@ -109,3 +110,33 @@ def test_nest_tab_panels_replaces_tabs_by_one_panel():
     ]
     assert tabs[0]["props"] == {"title": "Dots"}
     assert tabs[1]["coordinationScopes"] == violin_scopes
+
+
+@pytest.mark.parametrize(
+    ("data", "props"),
+    [
+        # One cell type list: view's own default title
+        ({"obs_set_paths": ["obs/pred_cell_type"], "obs_set_names": ["Cell Type"]}, {}),
+        (
+            {
+                "obs_set_paths": ["obs/cell_type", "obs/cell_type_coarse", "obs/cluster"],
+                "obs_set_names": ["Cell Type", "Coarse", "Cluster"],
+            },
+            {"rowHierarchies": ["Cell Type", "Coarse"]},
+        ),
+        (
+            {"obs_set_paths": ["obs/clusters"], "obs_set_names": ["Clusters"]},
+            {"title": "Clusters in Selection"},
+        ),
+        (
+            {
+                "obs_set_paths": ["obs/cluster"],
+                "obs_set_names": ["Cluster"],
+                "obs_spots_path": "shapes/spots",
+            },
+            {"title": "Spot Sets in Selection"},
+        ),
+    ],
+)
+def test_breakdown_props_follow_set_lists(data, props):
+    assert breakdown_props({"type": "spatialdata_zarr", "data": data}) == props
