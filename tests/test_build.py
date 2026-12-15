@@ -73,6 +73,10 @@ def test_split_tab_panels_gives_tabs_panel_slot():
             {"plots": {**PANEL, "tabs": {"violin": {"datasets": ["ds"]}}}},
             "has no label",
         ),
+        (
+            {"plots": {**PANEL, "tabs": {"scatterplot": {"label": "U", "datasets": ["ds"]}}}},
+            "cannot be a tab",
+        ),
     ],
 )
 def test_split_tab_panels_rejects_invalid_panels(views, message):

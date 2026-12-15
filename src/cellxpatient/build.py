@@ -152,6 +152,10 @@ def add_views(
     return views_per_dataset
 
 
+# Views frontend can show as tabs (its TAB_VIEW_TYPES in plugins/tabsPlugin.js)
+TAB_VIEWS = ("dotplot", "violin")
+
+
 def split_tab_panels(
     views: dict[str, Any],
 ) -> tuple[dict[str, Any], dict[str, list[tuple[str, str]]]]:
@@ -184,6 +188,11 @@ def split_tab_panels(
         for tab_name, tab in panel["tabs"].items():
             if tab_name in flat_views:
                 raise ValueError(f"View {tab_name} is defined more than once")
+            if tab_name not in TAB_VIEWS:
+                raise ValueError(
+                    f"Tab {tab_name} of panel {panel_name} cannot be a tab; "
+                    f"tabs can be: {', '.join(TAB_VIEWS)}"
+                )
             datasets = tab["datasets"]
             per_dataset = isinstance(datasets, dict) and any(
                 "grid_xywh" in (value or {}) for value in datasets.values()
