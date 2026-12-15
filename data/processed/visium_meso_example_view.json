@@ -69,6 +69,9 @@
     "embeddingType": {
       "A": "UMAP"
     },
+    "featureAggregationStrategy": {
+      "A": "mean"
+    },
     "featureSelection": {
       "A": null
     },
@@ -78,20 +81,99 @@
     "featureValueColormapRange": {
       "A": [
         0.0,
-        0.5
+        1.0
       ]
     },
     "featureValueType": {
       "A": "expression"
     },
     "obsColorEncoding": {
-      "A": "geneSelection"
+      "A": "cellSetSelection"
+    },
+    "obsSetColor": {
+      "A": null
     },
     "obsSetSelection": {
       "A": null
     },
     "obsType": {
       "A": "spot"
+    },
+    "imageLayer": {
+      "init_A_image_0": "__dummy__"
+    },
+    "spatialChannelLabelsOrientation": {
+      "init_A_image_0": "horizontal"
+    },
+    "metaCoordinationScopes": {
+      "init_A_image_0": {
+        "imageLayer": [
+          "init_A_image_0"
+        ]
+      },
+      "init_A_obsSpots_0": {
+        "spotLayer": [
+          "init_A_obsSpots_0"
+        ]
+      }
+    },
+    "metaCoordinationScopesBy": {
+      "init_A_image_0": {
+        "imageLayer": {
+          "spatialChannelLabelsOrientation": {
+            "init_A_image_0": "init_A_image_0"
+          }
+        }
+      },
+      "init_A_obsSpots_0": {
+        "spotLayer": {
+          "spatialSpotRadius": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialLayerOpacity": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialLayerVisible": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialSpotFilled": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialSpotStrokeWidth": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "tooltipsVisible": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "featureAggregationStrategy": {
+            "init_A_obsSpots_0": "A"
+          },
+          "featureSelection": {
+            "init_A_obsSpots_0": "A"
+          },
+          "featureType": {
+            "init_A_obsSpots_0": "A"
+          },
+          "featureValueColormapRange": {
+            "init_A_obsSpots_0": "A"
+          },
+          "featureValueType": {
+            "init_A_obsSpots_0": "A"
+          },
+          "obsColorEncoding": {
+            "init_A_obsSpots_0": "A"
+          },
+          "obsSetColor": {
+            "init_A_obsSpots_0": "A"
+          },
+          "obsSetSelection": {
+            "init_A_obsSpots_0": "A"
+          },
+          "obsType": {
+            "init_A_obsSpots_0": "A"
+          }
+        }
+      }
     },
     "spotLayer": {
       "init_A_obsSpots_0": "__dummy__"
@@ -113,58 +195,6 @@
     },
     "tooltipsVisible": {
       "init_A_obsSpots_0": true
-    },
-    "metaCoordinationScopes": {
-      "init_A_obsSpots_0": {
-        "spotLayer": [
-          "init_A_obsSpots_0"
-        ]
-      }
-    },
-    "metaCoordinationScopesBy": {
-      "init_A_obsSpots_0": {
-        "spotLayer": {
-          "spatialSpotRadius": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "spatialLayerOpacity": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "spatialLayerVisible": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "spatialSpotFilled": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "spatialSpotStrokeWidth": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "tooltipsVisible": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "featureSelection": {
-            "init_A_obsSpots_0": "A"
-          },
-          "featureType": {
-            "init_A_obsSpots_0": "A"
-          },
-          "featureValueColormapRange": {
-            "init_A_obsSpots_0": "A"
-          },
-          "featureValueType": {
-            "init_A_obsSpots_0": "A"
-          },
-          "obsColorEncoding": {
-            "init_A_obsSpots_0": "A"
-          },
-          "obsSetSelection": {
-            "init_A_obsSpots_0": "A"
-          },
-          "obsType": {
-            "init_A_obsSpots_0": "A"
-          }
-        }
-      }
     }
   },
   "layout": [
@@ -174,15 +204,15 @@
         "dataset": "A"
       },
       "x": 0,
-      "y": 0,
-      "w": 2,
+      "y": 4,
+      "w": 3,
       "h": 1,
       "props": {
         "description": "Example view of Visium data (GEO GSE300851, sample PBC_PR_6837). Clusters and UMAPs are artificially generated test data, included to showcase the viewer; they are not the published analysis."
       }
     },
     {
-      "component": "featureList",
+      "component": "dotPlot",
       "coordinationScopes": {
         "dataset": "A",
         "featureSelection": "A",
@@ -190,11 +220,34 @@
         "featureValueColormapRange": "A",
         "featureValueType": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
         "obsSetSelection": "A",
         "obsType": "A"
       },
-      "x": 0,
-      "y": 6,
+      "x": 3,
+      "y": 4,
+      "w": 5,
+      "h": 2,
+      "props": {
+        "title": "Mean Expression by Spot Set"
+      }
+    },
+    {
+      "component": "featureList",
+      "coordinationScopes": {
+        "dataset": "A",
+        "featureAggregationStrategy": "A",
+        "featureSelection": "A",
+        "featureType": "A",
+        "featureValueColormapRange": "A",
+        "featureValueType": "A",
+        "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
+        "obsType": "A"
+      },
+      "x": 10,
+      "y": 0,
       "w": 2,
       "h": 2,
       "props": {
@@ -206,32 +259,37 @@
       "component": "layerControllerBeta",
       "coordinationScopes": {
         "dataset": "A",
+        "featureAggregationStrategy": "A",
         "metaCoordinationScopes": [
+          "init_A_image_0",
           "init_A_obsSpots_0"
         ],
         "metaCoordinationScopesBy": [
+          "init_A_image_0",
           "init_A_obsSpots_0"
         ]
       },
       "x": 0,
-      "y": 2,
-      "w": 2,
-      "h": 2
+      "y": 0,
+      "w": 3,
+      "h": 4
     },
     {
       "component": "obsSets",
       "coordinationScopes": {
         "dataset": "A",
+        "featureAggregationStrategy": "A",
         "featureSelection": "A",
         "featureType": "A",
         "featureValueColormapRange": "A",
         "featureValueType": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
         "obsSetSelection": "A",
         "obsType": "A"
       },
-      "x": 0,
-      "y": 4,
+      "x": 10,
+      "y": 2,
       "w": 2,
       "h": 2
     },
@@ -240,34 +298,42 @@
       "coordinationScopes": {
         "dataset": "A",
         "embeddingType": "A",
+        "featureAggregationStrategy": "A",
         "featureSelection": "A",
         "featureType": "A",
         "featureValueColormapRange": "A",
         "featureValueType": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
         "obsSetSelection": "A",
         "obsType": "A"
       },
       "x": 7,
       "y": 0,
-      "w": 5,
-      "h": 4
+      "w": 3,
+      "h": 4,
+      "props": {
+        "title": "UMAP"
+      }
     },
     {
       "component": "spatialBeta",
       "coordinationScopes": {
         "dataset": "A",
+        "featureAggregationStrategy": "A",
         "metaCoordinationScopes": [
+          "init_A_image_0",
           "init_A_obsSpots_0"
         ],
         "metaCoordinationScopesBy": [
+          "init_A_image_0",
           "init_A_obsSpots_0"
         ]
       },
-      "x": 2,
+      "x": 3,
       "y": 0,
-      "w": 5,
-      "h": 8
+      "w": 4,
+      "h": 4
     },
     {
       "component": "status",
@@ -275,26 +341,28 @@
         "dataset": "A"
       },
       "x": 0,
-      "y": 1,
-      "w": 2,
+      "y": 5,
+      "w": 3,
       "h": 1
     },
     {
       "component": "obsSetFeatureValueDistribution",
       "coordinationScopes": {
         "dataset": "A",
+        "featureAggregationStrategy": "A",
         "featureSelection": "A",
         "featureType": "A",
         "featureValueColormapRange": "A",
         "featureValueType": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
         "obsSetSelection": "A",
         "obsType": "A"
       },
-      "x": 7,
+      "x": 8,
       "y": 4,
-      "w": 5,
-      "h": 4
+      "w": 4,
+      "h": 2
     }
   ],
   "initStrategy": "auto",

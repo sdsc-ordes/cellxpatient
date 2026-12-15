@@ -21,50 +21,77 @@ views:
   description:
     datasets:
       - visium_meso
-    grid_xywh: [0, 0, 2, 1]
+    grid_xywh: [0, 4, 3, 1]
     props:
       description: >-
         Example view of Visium data (GEO GSE300851, sample PBC_PR_6837).
         Clusters and UMAPs are artificially generated test data, included to
         showcase the viewer; they are not the published analysis.
 
+  dotplot:
+    datasets:
+      - visium_meso
+    grid_xywh: [3, 4, 5, 2]
+    props:
+      title: Mean Expression by Spot Set
+
   feature_list:
     datasets:
       - visium_meso
-    grid_xywh: [0, 6, 2, 2]
+    grid_xywh: [10, 0, 2, 2]
 
   layer_controller:
     datasets:
       - visium_meso
-    grid_xywh: [0, 2, 2, 2]
+    grid_xywh: [0, 0, 3, 4]
 
   obs_sets:
     datasets:
       - visium_meso
-    grid_xywh: [0, 4, 2, 2]
+    grid_xywh: [10, 2, 2, 2]
 
   scatterplot:
     datasets:
       - visium_meso
-    grid_xywh: [7, 0, 5, 4]
+    grid_xywh: [7, 0, 3, 4]
+    props:
+      title: UMAP
 
   spatial:
     datasets:
       - visium_meso
-    grid_xywh: [2, 0, 5, 8]
+    grid_xywh: [3, 0, 4, 4]
 
   status:
     datasets:
       - visium_meso
-    grid_xywh: [0, 1, 2, 1]
+    grid_xywh: [0, 5, 3, 1]
 
   violin:
     datasets:
       - visium_meso
-    grid_xywh: [7, 4, 5, 4]
+    grid_xywh: [8, 4, 4, 2]
 
 
 coordination:
+  # Dot plot left out: dot click writes its gene into strategy for all linked
+  # views. Listed before global so spot layer can inherit it, as spots read
+  # it per layer
+  aggregation:
+    datasets:
+    - visium_meso
+
+    views:
+    - spatial
+    - layer_controller
+    - scatterplot
+    - obs_sets
+    - feature_list
+    - violin
+
+    values:
+      featureAggregationStrategy: mean
+
   global:
     datasets:
     - visium_meso
@@ -73,18 +100,26 @@ coordination:
     - obs_sets
     - scatterplot
     - feature_list
+    - dotplot
     - violin
 
     values:
       featureSelection: null
       featureType: gene
-      featureValueColormapRange: [0.0, 0.5]
+      featureValueColormapRange: [0.0, 1.0]
       featureValueType: expression
-      obsColorEncoding: geneSelection
+      obsColorEncoding: cellSetSelection
+      obsSetColor: null
       obsSetSelection: null
       obsType: spot
 
     per_layer:
+      image_layer:
+        values:
+          spatialChannelLabelsOrientation: horizontal
+        views:
+        - spatial
+        - layer_controller
       spot_layer:
         inherit: true
         values:
