@@ -222,12 +222,12 @@ the violin plot share one panel as tabs, each keeping its own scopes.
   </tr>
   <tr>
     <td>Row 5</td>
-    <td>Description</td>
+    <td>Metric list (Scope E)</td>
     <td colspan="2" rowspan="2">Tab panel: Dot plot (Scope A) and Gene-linked Violin Plot (Scopes A, D)</td>
     <td colspan="2" rowspan="2">Cell type breakdown (Scope A)</td>
   </tr>
   <tr>
     <td>Row 6</td>
-    <td>Status</td>
+    <td>Description</td>
   </tr>
 </table>

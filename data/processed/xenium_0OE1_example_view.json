@@ -98,7 +98,19 @@
           "options": {
             "obsFeatureColumns": [
               {
+                "path": "obs/cell_area"
+              },
+              {
+                "path": "obs/nucleus_area"
+              },
+              {
+                "path": "obs/nucleus_count"
+              },
+              {
                 "path": "obs/transcript_counts"
+              },
+              {
+                "path": "obs/genes_detected"
               }
             ]
           },
@@ -122,12 +134,13 @@
     },
     "featureSelection": {
       "A": null,
-      "init_A_obsSegmentations_0": [
-        "transcript_counts"
+      "B": [
+        "cell_area"
       ]
     },
     "featureType": {
       "A": "gene",
+      "B": "metric",
       "init_A_obsSegmentations_0": "metric"
     },
     "featureValueColormapRange": {
@@ -145,8 +158,8 @@
     },
     "obsColorEncoding": {
       "A": "cellSetSelection",
-      "init_A_obsSegmentations_0": "geneSelection",
-      "init_A_obsSegmentations_1": "spatialChannelColor"
+      "B": "geneSelection",
+      "init_A_obsSegmentations_0": "spatialChannelColor"
     },
     "obsHighlight": {
       "A": null,
@@ -161,6 +174,7 @@
     },
     "obsType": {
       "A": "cell",
+      "B": "metric",
       "init_A_obsSegmentations_0": "metric",
       "init_A_obsSegmentations_1": "nucleus"
     },
@@ -221,18 +235,18 @@
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
             "init_A_obsSegmentations_1": "A"
           },
+          "obsColorEncoding": {
+            "init_A_obsSegmentations_0": "B",
+            "init_A_obsSegmentations_1": "A",
+            "init_A_obsSegmentations_2": "init_A_obsSegmentations_0"
+          },
           "featureSelection": {
-            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_0": "B",
             "init_A_obsSegmentations_1": "A"
           },
           "featureValueColormapRange": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
             "init_A_obsSegmentations_1": "A"
-          },
-          "obsColorEncoding": {
-            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
-            "init_A_obsSegmentations_1": "A",
-            "init_A_obsSegmentations_2": "init_A_obsSegmentations_1"
           },
           "obsHighlight": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
@@ -347,7 +361,7 @@
         "dataset": "A"
       },
       "x": 0,
-      "y": 4,
+      "y": 5,
       "w": 3,
       "h": 1,
       "props": {
@@ -396,6 +410,20 @@
       "y": 0,
       "w": 3,
       "h": 4
+    },
+    {
+      "component": "featureList",
+      "coordinationScopes": {
+        "dataset": "A",
+        "obsType": "B",
+        "featureType": "B",
+        "obsColorEncoding": "B",
+        "featureSelection": "B"
+      },
+      "x": 0,
+      "y": 4,
+      "w": 3,
+      "h": 1
     },
     {
       "component": "obsSets",
@@ -459,16 +487,6 @@
       "y": 0,
       "w": 4,
       "h": 4
-    },
-    {
-      "component": "status",
-      "coordinationScopes": {
-        "dataset": "A"
-      },
-      "x": 0,
-      "y": 5,
-      "w": 3,
-      "h": 1
     },
     {
       "component": "clxptTabs",
