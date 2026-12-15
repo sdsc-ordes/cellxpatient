@@ -248,6 +248,9 @@
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
             "init_A_obsSegmentations_1": "A"
           },
+          "legendVisible": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
+          },
           "obsHighlight": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
             "init_A_obsSegmentations_1": "A",
@@ -257,6 +260,9 @@
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
             "init_A_obsSegmentations_1": "init_A_obsSegmentations_1",
             "init_A_obsSegmentations_2": "init_A_obsSegmentations_2"
+          },
+          "spatialChannelOpacity": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
           },
           "spatialChannelVisible": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
@@ -269,7 +275,14 @@
             "init_A_obsSegmentations_2": "init_A_obsSegmentations_2"
           },
           "spatialSegmentationStrokeWidth": {
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_0"
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+          },
+          "tooltipCrosshairsVisible": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
+          },
+          "tooltipsVisible": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
           },
           "featureAggregationStrategy": {
             "init_A_obsSegmentations_1": "A"
@@ -301,6 +314,9 @@
       "init_A_obsSegmentations_1": "__dummy__",
       "init_A_obsSegmentations_2": "__dummy__"
     },
+    "legendVisible": {
+      "init_A_obsSegmentations_0": true
+    },
     "spatialChannelColor": {
       "init_A_obsSegmentations_0": [
         255,
@@ -318,6 +334,9 @@
         139
       ]
     },
+    "spatialChannelOpacity": {
+      "init_A_obsSegmentations_0": 1
+    },
     "spatialChannelVisible": {
       "init_A_obsSegmentations_0": false,
       "init_A_obsSegmentations_1": true,
@@ -329,7 +348,14 @@
       "init_A_obsSegmentations_2": true
     },
     "spatialSegmentationStrokeWidth": {
-      "init_A_obsSegmentations_0": 3.75
+      "init_A_obsSegmentations_0": 1,
+      "init_A_obsSegmentations_1": 3.75
+    },
+    "tooltipCrosshairsVisible": {
+      "init_A_obsSegmentations_0": true
+    },
+    "tooltipsVisible": {
+      "init_A_obsSegmentations_0": true
     }
   },
   "layout": [

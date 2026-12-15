@@ -148,11 +148,16 @@ coordination:
         metric_channel:
           values:
             featureValueColormapRange: [0.0, 1.0]
+            legendVisible: true
             obsHighlight: null
             # Set every type other channels set, or metric takes their value
             spatialChannelColor: [255,255,255]
+            spatialChannelOpacity: 1
             spatialChannelVisible: false
             spatialSegmentationFilled: true
+            spatialSegmentationStrokeWidth: 1
+            tooltipCrosshairsVisible: true
+            tooltipsVisible: true
         nucleus_channel:
           values:
             obsColorEncoding: spatialChannelColor
