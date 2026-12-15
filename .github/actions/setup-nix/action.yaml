@@ -1,23 +1,25 @@
 name: "Setup Nix Environment"
-description: "Sets up Nix and Cachix"
-
-inputs:
-  cachix_cache_name:
-    description: "Cachix cache name"
-    required: true
-  cachix_auth_token:
-    description: "Cachix authentication token"
-    required: true
+description: "Sets up Nix, with public binary caches and a store cache"
 
 runs:
   using: "composite"
   steps:
-    - uses: cachix/install-nix-action@v31
+    - uses: cachix/install-nix-action@v32
       with:
-        nix_path: nixpkgs=channel:nixos-unstable
         extra_nix_config: |
           extra-substituters = https://nix-community.cachix.org https://devenv.cachix.org
           extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
+    # Keep built dev shell between runs; key per job, as each enters own shell
+    - uses: nix-community/cache-nix-action@v7
+      with:
+        primary-key: nix-${{ runner.os }}-${{ github.job }}-${{ hashFiles('tools/nix/**') }}
+        restore-prefixes-first-match: nix-${{ runner.os }}-${{ github.job }}-
+        # Fetched flake inputs and evaluation cache, outside /nix
+        paths: ~/.cache/nix
+    # Restore extracts as root, leaving ~/.cache unwritable for uv
+    - name: own home cache
+      run: mkdir -p ~/.cache && sudo chown -R "$(id -u):$(id -g)" ~/.cache
+      shell: bash
     - name: bootstrap
       run: nix profile install "./tools/nix#bootstrap"
       shell: bash
