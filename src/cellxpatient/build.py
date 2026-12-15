@@ -496,14 +496,21 @@ def add_coordination_space(  # noqa: PLR0913, PLR0917
                     }
                     metric_path = template_datasets[dataset].get("data", {}).get("obs_metric_path")
                     if "metric_channel" in layer_data and metric_path:
-                        # First, so below cells: filled layers above steal hover.
-                        # Column comes from dataset, as spot radius does
+                        metric_values = resolve_layer_values(layer_data["metric_channel"], scopes)
+                        # Must match metric file def, so only obs_metric_path sets them
+                        locked = {"obsType", "featureType", "featureSelection"} & metric_values.keys()
+                        if locked:
+                            raise ValueError(
+                                f"metric_channel cannot set {', '.join(sorted(locked))}: " +
+                                "choose the column with obs_metric_path in dataset data."
+                            )
+                        # First, so below cells: filled layers above steal hover
                         layers = {
                             "metric_channel": {
                                 "obsType": METRIC_TYPE,
                                 "featureType": METRIC_TYPE,
                                 "featureSelection": [metric_path.split("/")[-1]],
-                                **resolve_layer_values(layer_data["metric_channel"], scopes),
+                                **metric_values,
                             },
                             **layers,
                         }

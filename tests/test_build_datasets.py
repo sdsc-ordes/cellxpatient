@@ -362,6 +362,29 @@ def test_metric_layer_below_cells_on_cell_polygons(
     assert metric["spatialSegmentationFilled"] is True
 
 
+@pytest.mark.parametrize("channel", [
+    {"values": {"featureSelection": ["umi_counts"]}},
+    {"values": {"featureType": "gene"}},
+    # Inherited global obsType counts too
+    {"inherit": True},
+])
+def test_metric_channel_cannot_set_metric_keys(
+    build_config: Callable[...,dict[str,Any]],
+    template: Callable[..., Path],
+    metric_store: str,
+    channel: dict[str, Any],
+) -> None:
+    template_path = write_segmentation_template(template, METRIC_OPTIONS)
+    with open(template_path) as handle:
+        content = yaml.safe_load(handle)
+    content["coordination"]["global"]["per_layer"]["segmentation_layer"]["metric_channel"] = channel
+    with open(template_path, "w") as handle:
+        yaml.safe_dump(content, handle)
+
+    with pytest.raises(ValueError, match="obs_metric_path"):
+        _ = build_config(template_path)
+
+
 def test_no_metric_layer_without_metric_column(
     build_config: Callable[...,dict[str,Any]],
     template: Callable[..., Path],
