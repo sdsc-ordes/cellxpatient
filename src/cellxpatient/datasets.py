@@ -43,6 +43,10 @@ SAMPLE_ID_DEFAULT = "sample"
 # which labels its layer row
 METRIC_TYPE = "metric"
 
+# Viewer decodes these as BigInt, which its column loader cannot store, so one
+# such column silently blanks every metric
+UNLOADABLE_DTYPES = {"int64", "uint64"}
+
 
 class DatasetError(ValueError):
     """The data on disk doesn't match what the template asks for."""
@@ -91,6 +95,34 @@ def check_data_path_consistency(
     if missing:
         raise DatasetError(
             f"Referenced data paths in template not found in {zarr_path.name}: {', '.join(missing)}"
+        )
+
+
+# Function to reject metric columns viewer cannot load
+def check_metric_dtypes(zarr_path: Path, metric_paths: list[str]) -> None:
+    """
+    Raise when listed metric column has dtype viewer cannot load.
+
+    Columns are read by Vitessce's obsFeatureColumns loader, which copies them
+    into Float32Array: int64 decodes as BigInt there and fails silently,
+    blanking every metric of same file definition.
+
+    Parameters:
+    -----------
+    zarr_path: Path
+      Path to SpatialData store holding metric columns.
+    metric_paths: list of str
+      Store paths of metric columns, as listed in template.
+    """
+    root = zarr.open_group(zarr_path, mode="r")
+    unloadable = [
+        path for path in metric_paths
+        if str(getattr(root[path], "dtype", "")) in UNLOADABLE_DTYPES
+    ]
+    if unloadable:
+        raise DatasetError(
+            f"Metric columns in {zarr_path.name} are 64-bit integers, which viewer cannot load: " +
+            f"{', '.join(unloadable)}. Convert store again to downcast them."
         )
 
 
@@ -237,7 +269,9 @@ def add_spatial_dataset(
     # Spots (Visium) get own obsType, which names their layer in viewer
     spots = bool(options.get("obs_spots_path"))
     # Own file def below, not SpatialDataWrapper option
-    metric_path = options.pop("obs_metric_path", None)
+    metric_paths = options.pop("obs_metric_paths", None)
+    if metric_paths:
+        check_metric_dtypes(spatialzarr_path, metric_paths)
     _ = vitessce_dataset.add_object(
         SpatialDataWrapper(
             sdata_path=str(spatialzarr_path.relative_to(DATA_DIR)),
@@ -299,13 +333,13 @@ def add_spatial_dataset(
 
     # Metric colours own layer of cell polygons; its channel finds values by
     # featureType, kept apart from genes
-    if metric_path:
+    if metric_paths:
         # SpatialDataWrapper drops obs_feature_column_paths, hence plain AnnData
         _ = vitessce_dataset.add_object(
             AnnDataWrapper(
                 adata_path=str(table_path.relative_to(DATA_DIR)),
                 obs_feature_column_paths=[
-                    metric_path.removeprefix("tables/table/")
+                    path.removeprefix("tables/table/") for path in metric_paths
                 ],
                 coordination_values={
                     "obsType": METRIC_TYPE,
