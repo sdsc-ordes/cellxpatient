@@ -101,8 +101,7 @@ a feature, and a readable string to search for after an upgrade.
   narrower than 450 pixels puts its opacity slider on a line of its own, which
   doubles the height of a Spatial Layers panel 3 grid columns wide. Rows now
   keep the slider beside the label down to 300 pixels. Narrower panels, such as
-  the 2 columns of the Xenium example, still wrap. Search for
-  `@container (max-width:`.
+  2 grid columns, still wrap. Search for `@container (max-width:`.
 - **layer header spacer** (bug fix): the empty cell after the image layer's
   visibility button, new in Vitessce 4.2.2, keeps at least 44 pixels, more than
   one column of a narrow panel. With **layer rows inline**, the row then
