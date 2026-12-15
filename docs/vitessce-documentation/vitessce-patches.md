@@ -78,7 +78,7 @@ a feature, and a readable string to search for after an upgrade.
   data again and every view sharing it flashed its loading indicator, although
   nothing was downloaded. Loaded data is now kept for the whole visit, except
   data unused for 10 minutes, and failed loads are still retried. Search for
-  `refetchOnWindowFocus`.
+  `refetchOnWindowFocus` (the second match).
 
 #### Display
 
