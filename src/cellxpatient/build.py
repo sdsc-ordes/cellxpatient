@@ -17,7 +17,11 @@ from vitessce.config import (
     VitessceConfigView,
 )
 
-from cellxpatient.datasets import prepare_datasets, read_config_microns_per_unit
+from cellxpatient.datasets import (
+    prepare_datasets,
+    read_config_microns_per_unit,
+    read_config_set_order,
+)
 from cellxpatient.settings import DATA_DIR, DATA_URL
 
 VITESSCE_SCHEMA_VERSION = "1.0.17"
@@ -293,9 +297,15 @@ def build_config(
     config_dict = vc.to_dict(base_url=DATA_URL)
 
     # Options for frontend; Vitessce drops unknown top-level keys
+    options: dict[str, Any] = {}
     microns_per_unit = read_config_microns_per_unit(datasets)
     if microns_per_unit:
-        config_dict["clxptOptions"] = {"micronsPerUnit": microns_per_unit}
+        options["micronsPerUnit"] = microns_per_unit
+    set_order = read_config_set_order(datasets)
+    if set_order:
+        options["setOrder"] = set_order
+    if options:
+        config_dict["clxptOptions"] = options
 
     # Add custom config elements
     custom_config = template.get("custom", {})
