@@ -166,6 +166,26 @@ def test_add_visium_annotations_splits_embeddings_and_sets():
     assert table.obs["cluster"].tolist() == ["Cluster 10", "Cluster 9", "Unassigned"]
 
 
+def test_add_visium_annotations_keeps_table_columns():
+    spots = pd.DataFrame(
+        {"cell_id": ["x", "y"], "region": ["r", "r"], "umi_counts": [7, 8], "type": ["A", "B"]},
+        index=["a", "b"],
+    )
+    obs = pd.DataFrame(
+        {"cell_id": ["a", "b"], "region": ["spots", "spots"], "umi_counts": [1, 2]},
+        index=spots.index,
+    )
+    table = ad.AnnData(X=np.zeros((2, 1), dtype="float32"), obs=obs)
+
+    add_visium_annotations(table, spots)
+
+    # Table's own columns, barcodes first, are never replaced by annotations
+    assert table.obs["cell_id"].tolist() == ["a", "b"]
+    assert table.obs["region"].tolist() == ["spots", "spots"]
+    assert table.obs["umi_counts"].tolist() == [1, 2]
+    assert table.obs["type"].tolist() == ["A", "B"]
+
+
 def test_prepare_visium_writes_spots_in_hires_frame(tmp_path: Path, data_dir: Path):
     # Full-res spots 50 px apart (2 microns per pixel), hires image at half scale
     spot_xy = visium_grid(50.0) + 100

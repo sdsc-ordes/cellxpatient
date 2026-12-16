@@ -797,7 +797,8 @@ def add_visium_annotations(table: ad.AnnData, spots: pd.DataFrame) -> list[str]:
 
     Column pairs '<name>_1' and '<name>_2' become embedding 'X_<name>'; every
     other column becomes categorical set list, in natural order, with
-    missing values labelled 'Unassigned' and listed last.
+    missing values labelled 'Unassigned' and listed last. Barcode columns and
+    columns table already has are skipped.
 
     Parameters:
     -----------
@@ -823,7 +824,8 @@ def add_visium_annotations(table: ad.AnnData, spots: pd.DataFrame) -> list[str]:
         paired.update([column, f"{name}_2"])
 
     for column in spots.columns:
-        if column in paired:
+        # Table's own columns (barcodes, region, counts) are not set lists
+        if column in paired or column in BARCODE_COLUMNS or column in table.obs:
             continue
         values = spots[column].astype(object).where(spots[column].notna())
         labels = values.dropna().astype(str)
