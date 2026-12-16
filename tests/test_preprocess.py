@@ -196,6 +196,15 @@ def test_add_visium_annotations_labels_integer_sets_without_decimals():
     assert table.obs["cluster"].cat.categories.tolist() == ["1", "10", "Unassigned"]
 
 
+def test_add_visium_annotations_orders_sets_ignoring_case():
+    spots = pd.DataFrame({"cell_type": ["Treg", "pDC", "Bcell10", "Bcell2", None]}, index=list("abcde"))
+    table = ad.AnnData(X=np.zeros((5, 1), dtype="float32"), obs=pd.DataFrame(index=spots.index))
+
+    add_visium_annotations(table, spots)
+
+    assert table.obs["cell_type"].cat.categories.tolist() == ["Bcell2", "Bcell10", "pDC", "Treg", "Unassigned"]
+
+
 def test_prepare_visium_writes_spots_in_hires_frame(tmp_path: Path, data_dir: Path):
     # Full-res spots 50 px apart (2 microns per pixel), hires image at half scale
     spot_xy = visium_grid(50.0) + 100

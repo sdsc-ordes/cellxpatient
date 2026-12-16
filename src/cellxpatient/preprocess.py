@@ -735,7 +735,8 @@ def natural_sort_key(label: str) -> list[Any]:
     Split label into text and integer parts for natural sorting.
 
     Keeps 'Cluster 10' after 'Cluster 9', where plain string sort puts it
-    after 'Cluster 1' and so shifts every set colour after it.
+    after 'Cluster 1'. Text parts ignore case, so 'pDC' sorts among 'P'
+    names, not after 'Z'.
 
     Parameters:
     -----------
@@ -747,7 +748,7 @@ def natural_sort_key(label: str) -> list[Any]:
     key: list
       Alternating text and integer parts of label.
     """
-    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", label)]
+    return [int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", label)]
 
 
 # Function to read one sample's spot annotations from CSV
@@ -834,7 +835,8 @@ def add_visium_annotations(table: ad.AnnData, spots: pd.DataFrame) -> list[str]:
             column_values = column_values.astype("Int64")
         values = column_values.astype(object).where(column_values.notna())
         labels = values.dropna().astype(str)
-        categories = sorted(labels.unique(), key=natural_sort_key)
+        # Names equal but for case keep text order
+        categories = sorted(labels.unique(), key=lambda label: (natural_sort_key(label), label))
         if labels.size < values.size:
             categories.append("Unassigned")
         table.obs[column] = pd.Categorical(
