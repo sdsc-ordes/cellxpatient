@@ -12,7 +12,7 @@ datasets:
   <dataset_id>: # to differentiate between datasets
     dataset_path:
     type: anndata_zarr or spatialdata_zarr
-    grid_offset_xy: [0, 0]
+    grid_offset_xy: [0, 0]   # optional
     data:
       # only need to specify if different from the default
       obs_set_paths: [obs/pred_cell_type_filtered]
@@ -26,13 +26,21 @@ datasets:
 views:
   <view_type_1>:
     datasets:
-      # The grid can be directly specified per dataset with grid_xywh or with grid_offset_xy
-      # at the dataset level (view-level grid_xywh below takes precedence)
+      # Grid set per dataset: used as is, grid_offset_xy is ignored
       <dataset_id>:
-        grid_xywh: [0, 0, 0, 0]
-    grid_xywh: [0, 0, 6, 2]
+        grid_xywh: [0, 0, 2, 2]
+      <dataset_id_2>:
+        grid_xywh: [2, 2, 2, 2]
     props:
       <props_name>: <props_value>
+
+  <view_type_2>:
+    # Grid set once on the view: shifted by each dataset's grid_offset_xy,
+    # so datasets can be a plain list
+    grid_xywh: [6, 2, 6, 2]
+    datasets:
+      - <dataset_id>
+      - <dataset_id_2>
 
   # Tab panel: any name that is not a view type; its views share its slot and
   # show one at a time, in listed order
