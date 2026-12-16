@@ -262,6 +262,20 @@ def add_spatial_dataset(
             options={"path": seg_path}
         )
 
+    # Transcripts get own obsType, or viewer would name their layer "Cell";
+    # stores converted before transcripts were written have none
+    if (spatialzarr_path / "points" / "transcripts").is_dir():
+        _ = vitessce_dataset.add_object(
+            SpatialDataWrapper(
+                sdata_path=str(spatialzarr_path.relative_to(DATA_DIR)),
+                obs_points_path="points/transcripts",
+                # Named so viewer reads by region instead of fetching whole file
+                obs_points_feature_index_column="feature_name_codes",
+                obs_points_morton_code_column="morton_code_2d",
+                coordination_values={"obsType": "transcript"},
+            )
+        )
+
     # No SpatialData file type carries cell locations, so table is added again
     # as plain AnnData; stores converted before centroids were written have none
     table_path = spatialzarr_path / "tables" / "table"

@@ -66,6 +66,21 @@
           }
         },
         {
+          "fileType": "spatialdata.zarr",
+          "url": "/data/processed/0OE1_xenium_example.zarr",
+          "options": {
+            "obsPoints": {
+              "path": "points/transcripts",
+              "tablePath": "tables/table",
+              "featureIndexColumn": "feature_name_codes",
+              "mortonCodeColumn": "morton_code_2d"
+            }
+          },
+          "coordinationValues": {
+            "obsType": "transcript"
+          }
+        },
+        {
           "fileType": "anndata.zarr",
           "url": "/data/processed/0OE1_xenium_example.zarr/tables/table",
           "options": {

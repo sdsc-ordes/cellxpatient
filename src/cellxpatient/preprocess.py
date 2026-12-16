@@ -13,14 +13,30 @@ from scipy.sparse import (
     issparse,
 )
 from spatialdata import SpatialData
-from spatialdata.models import Image2DModel, TableModel
-from spatialdata.transformations import get_transformation
+from spatialdata.models import Image2DModel, PointsModel, TableModel
+from spatialdata.transformations import get_transformation, set_transformation
 from spatialdata.transformations.transformations import Identity
 from spatialdata_io import xenium
 from spatialdata_io._constants._constants import XeniumKeys
 from tifffile import TiffFile, imread
+from vitessce.data_utils import (
+    sdata_morton_sort_points,
+    sdata_points_modify_row_group_size,
+)
 
 from cellxpatient.settings import CENTROIDS_KEY, DATA_DIR
+
+# Only columns viewer reads. Xenium carries nine more per transcript, and at
+# millions of rows dropping them is what keeps sort and store affordable
+TRANSCRIPT_COLUMNS = ["x", "y", "z", "feature_name"]
+
+# Xenium Ranger's cell counts, behind gene colouring, keep only calls at or
+# above this quality (checked: transcript_counts sum matches exactly)
+MIN_TRANSCRIPT_QV = 20
+
+# Row group small enough that browser can fetch spatial tile as byte range
+# instead of pulling whole file
+TRANSCRIPT_ROW_GROUP_SIZE = 50_000
 
 
 def write_with_backup(
@@ -463,6 +479,109 @@ def downcast_int64_obs(table: ad.AnnData) -> list[str]:
     return converted
 
 
+# Function to re-parse points element without losing its coordinate transform
+def parse_points_keeping_transform(points, transformations):
+    """
+    Parse points element and restore coordinate transform afterwards.
+
+    PointsModel.parse refuses transformations passed alongside element that
+    already carries one, and applies identity when none is given. Setting it
+    after parsing sidesteps both, and identity here would place transcripts in
+    microns while image and shapes are in pixels.
+
+    Parameters:
+    -----------
+    points: dask.dataframe.DataFrame
+      Points to parse.
+    transformations: dict
+      Coordinate-system name to transformation, as captured before parsing.
+
+    Returns:
+    --------
+    parsed: dask.dataframe.DataFrame
+      Parsed points element carrying original transform.
+    """
+    parsed = PointsModel.parse(points, feature_key="feature_name")
+    set_transformation(parsed, transformations, set_all=True)
+
+    return parsed
+
+
+# Function to make transcripts spatially queryable by viewer
+def prepare_transcripts(sdata, var_names):
+    """
+    Rewrite transcripts point cloud in form Vitessce can query by region.
+
+    Viewer fetches points for visible rectangle only when store carries
+    Morton (Z-order) code per point and rows are sorted by it. It also needs
+    integer index into table's var names per point, since it colours points by
+    gene without reading gene strings. Dictionary-encoded columns must be
+    rightmost, which is why columns are reordered last.
+
+    Parameters:
+    -----------
+    sdata: spatialdata.SpatialData
+      Object whose 'transcripts' element is rewritten in place.
+    var_names: pandas.Index
+      Gene names of annotating table, defining feature index per point.
+
+    Returns:
+    --------
+    n_dropped: int
+      Number of control-probe detections removed.
+    n_low_qv: int
+      Number of gene transcripts removed for quality below MIN_TRANSCRIPT_QV.
+    """
+    points = sdata.points["transcripts"]
+
+    # Captured because morton sort re-parses element without them, which would
+    # silently reset micron-to-pixel scale to identity
+    transformations = get_transformation(points, get_all=True)
+
+    # Control probes are absent from var names, so they cannot carry feature
+    # index; dropping beats writing them with sentinel code
+    is_gene = points["is_gene"]
+    # Low-quality calls are not counted, so layer would show uncounted molecules
+    passes_qv = points["qv"] >= MIN_TRANSCRIPT_QV
+    n_dropped, n_low_qv = dask.compute((~is_gene).sum(), (is_gene & ~passes_qv).sum())
+    points = points[is_gene & passes_qv][TRANSCRIPT_COLUMNS]
+
+    # Map through categories rather than per-row lookup: millions of lookups
+    # against list is minutes, this is one pass over ~500 categories
+    points["feature_name"] = points["feature_name"].cat.as_known()
+    lookup = pd.Series(
+        [
+            var_names.get_loc(name) if name in var_names else -1
+            for name in points["feature_name"].cat.categories
+        ],
+        dtype="int32",
+    )
+    points["feature_name_codes"] = (
+        points["feature_name"]
+        .cat.codes.map(lookup, meta=("feature_name_codes", "int32"))
+        .astype("int32")
+    )
+
+    sdata.points["transcripts"] = parse_points_keeping_transform(
+        points, transformations
+    )
+    sdata_morton_sort_points(sdata, "transcripts")
+
+    # Reordered after sort because sort appends its own numeric columns
+    sorted_points = sdata.points["transcripts"]
+    ordered = [
+        name
+        for name in sorted_points.columns
+        if not isinstance(sorted_points[name].dtype, pd.CategoricalDtype)
+    ]
+    ordered += [name for name in sorted_points.columns if name not in ordered]
+    sdata.points["transcripts"] = parse_points_keeping_transform(
+        sorted_points[ordered], transformations
+    )
+
+    return int(n_dropped), int(n_low_qv)
+
+
 def prepare_xenium(
     source_path: Path, output_path: str | None, options: dict[str, Any]
 ) -> None:
@@ -475,7 +594,7 @@ def prepare_xenium(
     # Manually load morphology image to bypass full Ome-Tif in memory
     sdata = xenium(
         source_path,
-        transcripts=False,
+        transcripts=True,
         nucleus_labels=False,
         cells_labels=False,
         morphology_mip=False,
@@ -525,5 +644,14 @@ def prepare_xenium(
     # Manually load the OME TIFF in a chunkwise manner
     sdata.images["morphology_focus"] = lazily_load_morpho_focus(source_path)
 
+    n_control, n_low_qv = prepare_transcripts(sdata, adata.var.index)
+    print(
+        f"Transcripts prepared ({n_control} control-probe detections and "
+        f"{n_low_qv} below qv {MIN_TRANSCRIPT_QV} dropped)"
+    )
+
     # Write using SpatialData write function
     write_with_backup(final_output_path, sdata.write)
+
+    # Rewritten on disk, as dask writes one row group per partition
+    sdata_points_modify_row_group_size(sdata, "transcripts", TRANSCRIPT_ROW_GROUP_SIZE)
