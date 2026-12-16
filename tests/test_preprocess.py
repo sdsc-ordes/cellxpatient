@@ -186,6 +186,16 @@ def test_add_visium_annotations_keeps_table_columns():
     assert table.obs["type"].tolist() == ["A", "B"]
 
 
+def test_add_visium_annotations_labels_integer_sets_without_decimals():
+    # Missing value turns integer column into floats
+    spots = pd.DataFrame({"cluster": [1, 10, None]}, index=["a", "b", "c"])
+    table = ad.AnnData(X=np.zeros((3, 1), dtype="float32"), obs=pd.DataFrame(index=spots.index))
+
+    add_visium_annotations(table, spots)
+
+    assert table.obs["cluster"].cat.categories.tolist() == ["1", "10", "Unassigned"]
+
+
 def test_prepare_visium_writes_spots_in_hires_frame(tmp_path: Path, data_dir: Path):
     # Full-res spots 50 px apart (2 microns per pixel), hires image at half scale
     spot_xy = visium_grid(50.0) + 100

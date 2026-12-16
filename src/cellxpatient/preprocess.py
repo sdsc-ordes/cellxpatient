@@ -827,7 +827,12 @@ def add_visium_annotations(table: ad.AnnData, spots: pd.DataFrame) -> list[str]:
         # Table's own columns (barcodes, region, counts) are not set lists
         if column in paired or column in BARCODE_COLUMNS or column in table.obs:
             continue
-        values = spots[column].astype(object).where(spots[column].notna())
+        column_values = spots[column]
+        # Missing values make integer columns float; label 1, not 1.0
+        known = column_values.dropna()
+        if pd.api.types.is_float_dtype(column_values) and (known == known.round()).all():
+            column_values = column_values.astype("Int64")
+        values = column_values.astype(object).where(column_values.notna())
         labels = values.dropna().astype(str)
         categories = sorted(labels.unique(), key=natural_sort_key)
         if labels.size < values.size:
