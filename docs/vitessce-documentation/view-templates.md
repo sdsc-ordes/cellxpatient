@@ -70,7 +70,7 @@ types.
 
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
-`datasets`. The view-level grid takes precedence.
+`datasets`.
 
 Several views can share one slot as the tabs of a panel, shown one at a time. A
 tab panel is an entry of `views` whose name is not a view type, with a

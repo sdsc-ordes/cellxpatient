@@ -62,6 +62,8 @@ DEFAULT_PROPS = {
     },
 }
 
+MAX_VITESSCE_GRID_WIDTH = 12
+
 
 def load_template(
     path: Path,
@@ -90,14 +92,45 @@ def get_grid(
 ) -> list[int]:
 
     if "grid_xywh" not in view and "grid_xywh" not in view["datasets"][vitessce_dataset_name]:
-        raise ValueError(f"Grid indent not found for view {view_name} and dataset {vitessce_dataset_name}")
+        raise ValueError(f"Grid position not found for view {view_name} and dataset {vitessce_dataset_name}")
+    if "grid_xywh" in view and "grid_xywh" in view["datasets"][vitessce_dataset_name]:
+        raise ValueError("Grid cannot be specified twice. " +
+            f"Specify either grid_xywh for each dataset with the view {view_name}, " +
+            "or provide a grid_offset_xy per dataset.")
     if "grid_xywh" in view:
         grid = view["grid_xywh"]
         grid_offset = vitessce_dataset.get("grid_offset_xy", [0, 0])
     else:
         grid = view["datasets"][vitessce_dataset_name]["grid_xywh"]
         grid_offset = [0, 0]
-    return [grid[0] + grid_offset[0], grid[1] + grid_offset[1], grid[2], grid[3]]
+
+    final_grid = [grid[0] + grid_offset[0], grid[1] + grid_offset[1], grid[2], grid[3]]
+    if (any(c < 0 for c in final_grid[:2]) or any(c <= 0 for c in final_grid[2:]) or
+        (final_grid[0] + final_grid[2]) > MAX_VITESSCE_GRID_WIDTH):
+        raise ValueError(f"The position of {view_name} for dataset '{vitessce_dataset_name}' is out of " +
+            f"the grid boundaries (x,y >= 0, w,h > 0, x+w <= {MAX_VITESSCE_GRID_WIDTH}): " +
+            f"x, y, w, h = {final_grid}")
+    return final_grid
+
+
+def validate_views(
+    views: dict[str, Any]
+) -> dict[str, Any]:
+    for view_name, view in views.items():
+        if view_name not in VIEW_MAPPING:
+            raise ValueError(f"The view '{view_name}' is not supported. Possible values are: " +
+                f"{', '.join(VIEW_MAPPING.keys())}.")
+        datasets = view.get("datasets")
+        if isinstance(datasets, list) and all(isinstance(d, str) for d in datasets):
+            view["datasets"] = {name: {} for name in datasets}
+        elif isinstance(datasets, dict):
+            view["datasets"] = {name: entry or {} for name, entry in datasets.items()}
+        else:
+            raise ValueError(
+                f"View {view_name}: 'datasets' must be a list of dataset names " +
+                "or a mapping of dataset name to options (e.g. grid_xywh)."
+            )
+    return views
 
 
 def add_view(
@@ -442,13 +475,14 @@ def build_config(
         description=template["description"],
         base_dir=DATA_DIR)
 
-
     # Add to vitessce config all datasets to display
     datasets = template["datasets"]
     vitessce_datasets = prepare_datasets(vc, datasets)
 
     # Add views to vitessce config; tabs become plain views until nested back
     views, panels = split_tab_panels(template["views"])
+    views = validate_views(views)
+
     views_per_dataset = add_views(vc, datasets, vitessce_datasets, views)
 
     # Coordinate views across datasets
