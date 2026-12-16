@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from cellxpatient.build import MAX_VITESSCE_GRID_WIDTH
+from cellxpatient.build import MAX_VITESSCE_GRID_WIDTH, VIEW_MAPPING
 
 # Map template view name to Vitessce component it must produce in config
 ANNDATA_COMPONENTS = {
@@ -52,6 +52,10 @@ def get_dataset_name_per_view(
     dataset_uid_per_scope = config["coordinationSpace"]["dataset"][view_dataset_scope]
     return next(dataset["name"] for dataset in config["datasets"]
         if dataset["uid"] == dataset_uid_per_scope)
+
+
+def test_every_supported_view_is_tested() -> None:
+    assert set(VIEW_MAPPING) == set(ANNDATA_COMPONENTS) | set(SPATIAL_COMPONENTS)
 
 
 @pytest.mark.parametrize(("view_name", "component"), ANNDATA_COMPONENTS.items())
