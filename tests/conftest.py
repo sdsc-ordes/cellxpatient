@@ -73,11 +73,16 @@ def template(
     spatial_zarr: str,
 ) -> Callable[..., Path]:
 
-    def _make_template(
+    def _make_template(  # noqa: PLR0913
+        *,
         dataset_type: str = "anndata_zarr",
         sample_comparison: bool = False,
         sample_grouping_col: str = "disease",
-        data: dict[str, Any] | None = None
+        data: dict[str, Any] | None = None,
+        views: dict[str, Any] | None = None,
+        coordination: dict[str, Any] | None = None,
+        grid_offset: list[int] | None = None,
+        additional_datasets: dict[str, Any] | None = None,
     ) -> Path:
         if dataset_type == "anndata_zarr":
             path = adata_zarr
@@ -93,17 +98,27 @@ def template(
                     "type": dataset_type,
                 }
             },
-            "views": {},
+            "views": views if views else {},
             "coordination":
-                {}
+                coordination if coordination else {}
         }
         if data:
             template["datasets"]["dataset_test"]["data"] = data
+
+        if grid_offset:
+            template["datasets"]["dataset_test"]["grid_offset_xy"] = grid_offset
 
         if sample_comparison:
             template["datasets"]["dataset_test"]["sample_comparison"] = {
                 "sample_id_col": "sample",
                 "sample_grouping_cols": [sample_grouping_col]
+            }
+
+        if additional_datasets:
+            base = template["datasets"].pop("dataset_test")
+            template["datasets"] = {
+                name: {**base, **kwargs}
+                for name, kwargs in additional_datasets.items()
             }
 
         template_path = data_dir / "template.yaml"
