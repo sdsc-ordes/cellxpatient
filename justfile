@@ -31,10 +31,10 @@ format *args:
     "{{root_dir}}/tools/scripts/setup-config-files.sh"
     "{{root_dir}}/tools/scripts/format.sh" "$@"
 
-# Lint the frontend and backend
+# Lint the frontend and backend (accepted argument: --fix)
 [group('general')]
 lint *args:
-    cd "{{frontend_dir}}" && npm run lint
+    "{{root_dir}}/tools/scripts/lint.sh" "$@"
 
 # Run tests.
 [group('general')]

@@ -17,3 +17,22 @@ jobs:
       - uses: ./.github/actions/setup-nix
       - name: test
         run: just ci just test
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-nix
+
+      # Node comes from Nix, so cache npm's download folder directly.
+      - name: cache npm downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: install frontend dependencies
+        run: just ci npm ci --prefix frontend --no-audit --no-fund
+
+      - name: lint
+        run: just ci just lint
