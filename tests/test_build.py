@@ -15,16 +15,16 @@ PANEL = {
     "tabs": {
         "dotplot": {
             "label": "Dot plot",
-            "datasets": ["ds"],
+            "datasets": {"ds": {}},
             "props": {"title": "Dots"},
         },
-        "violin": {"label": "Violin plot", "datasets": ["ds"]},
+        "violin": {"label": "Violin plot", "datasets": {"ds": {}}},
     },
 }
 
 
 def test_split_tab_panels_gives_tabs_panel_slot():
-    views = {"status": {"datasets": ["ds"], "grid_xywh": [0, 0, 1, 1]}, "plots": PANEL}
+    views = {"status": {"datasets": {"ds": {}}, "grid_xywh": [0, 0, 1, 1]}, "plots": PANEL}
     flat, panels = split_tab_panels(views)
 
     assert set(flat) == {"status", "dotplot", "violin"}
@@ -38,7 +38,7 @@ def test_split_tab_panels_gives_tabs_panel_slot():
     [
         ({"plots": {"tabs": PANEL["tabs"]}}, "has no grid_xywh"),
         (
-            {"violin": {"datasets": ["ds"], "grid_xywh": [0, 0, 1, 1]}, "plots": PANEL},
+            {"violin": {"datasets": {"ds":{}}, "grid_xywh": [0, 0, 1, 1]}, "plots": PANEL},
             "more than once",
         ),
         (
@@ -48,7 +48,7 @@ def test_split_tab_panels_gives_tabs_panel_slot():
                     "tabs": {
                         "violin": {
                             "label": "V",
-                            "datasets": ["ds"],
+                            "datasets": {"ds":{}},
                             "grid_xywh": [0, 0, 1, 1],
                         }
                     },
@@ -71,11 +71,11 @@ def test_split_tab_panels_gives_tabs_panel_slot():
             "panel plots gives the slot",
         ),
         (
-            {"plots": {**PANEL, "tabs": {"violin": {"datasets": ["ds"]}}}},
+            {"plots": {**PANEL, "tabs": {"violin": {"datasets": {"ds":{}}}}}},
             "has no label",
         ),
         (
-            {"plots": {**PANEL, "tabs": {"scatterplot": {"label": "U", "datasets": ["ds"]}}}},
+            {"plots": {**PANEL, "tabs": {"scatterplot": {"label": "U", "datasets": {"ds":{}}}}}},
             "cannot be a tab",
         ),
     ],
@@ -89,7 +89,7 @@ def test_nest_tab_panels_replaces_tabs_by_one_panel():
     vc = VitessceConfig(schema_version=VITESSCE_SCHEMA_VERSION, name="test")
     dataset = vc.add_dataset(name="ds")
     flat, panels = split_tab_panels(
-        {"status": {"datasets": ["ds"], "grid_xywh": [0, 0, 1, 1]}, "plots": PANEL}
+        {"status": {"datasets": {"ds": {}}, "grid_xywh": [0, 0, 1, 1]}, "plots": PANEL}
     )
     views_per_dataset = add_views(vc, {"ds": {}}, {"ds": dataset}, flat)
     violin_scopes = views_per_dataset["ds"]["violin"].to_dict()["coordinationScopes"]
