@@ -114,22 +114,35 @@ def get_grid(
 
 
 def validate_views(
-    views: dict[str, Any]
+    views: dict[str, Any],
+    dataset_names: list[str]
 ) -> dict[str, Any]:
     for view_name, view in views.items():
         if view_name not in VIEW_MAPPING:
             raise ValueError(f"The view '{view_name}' is not supported. Possible values are: " +
                 f"{', '.join(VIEW_MAPPING.keys())}.")
-        datasets = view.get("datasets")
-        if isinstance(datasets, list) and all(isinstance(d, str) for d in datasets):
-            view["datasets"] = {name: {} for name in datasets}
-        elif isinstance(datasets, dict):
-            view["datasets"] = {name: entry or {} for name, entry in datasets.items()}
+
+        view_datasets = view.get("datasets")
+        if isinstance(view_datasets, list) and all(isinstance(d, str) for d in view_datasets):
+            view_datasets = {name: {} for name in view_datasets}
+        elif isinstance(view_datasets, dict):
+            view_datasets = {name: entry or {} for name, entry in view_datasets.items()}
         else:
             raise ValueError(
-                f"View {view_name}: 'datasets' must be a list of dataset names " +
+                f"View '{view_name}': 'datasets' must be a list of dataset names " +
                 "or a mapping of dataset name to options (e.g. grid_xywh)."
             )
+
+        if not view_datasets:
+            raise ValueError(f"View '{view_name}' lists no datasets.")
+        invalid_datasets = [name for name in view_datasets if name not in dataset_names]
+        if invalid_datasets:
+            raise ValueError(
+                f"View '{view_name}' is linked to invalid datasets: {', '.join(invalid_datasets)}. " +
+                f"Only the following datasets are in the template: {', '.join(dataset_names)}."
+            )
+
+        view["datasets"] = view_datasets
     return views
 
 
@@ -481,7 +494,7 @@ def build_config(
 
     # Add views to vitessce config; tabs become plain views until nested back
     views, panels = split_tab_panels(template["views"])
-    views = validate_views(views)
+    views = validate_views(views, list(datasets.keys()))
 
     views_per_dataset = add_views(vc, datasets, vitessce_datasets, views)
 
