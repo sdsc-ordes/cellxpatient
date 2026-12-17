@@ -70,7 +70,9 @@ types.
 
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
-`datasets`.
+`datasets`. Giving `grid_xywh` both at the view level and for a dataset raises
+an error. After any offset, the view must fit in the 12-column grid: x and y >=
+0, w and h > 0, and x + w <= 12.
 
 Several views can share one slot as the tabs of a panel, shown one at a time. A
 tab panel is an entry of `views` whose name is not a view type, with a

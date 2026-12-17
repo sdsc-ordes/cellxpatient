@@ -94,9 +94,9 @@ def get_grid(
     if "grid_xywh" not in view and "grid_xywh" not in view["datasets"][vitessce_dataset_name]:
         raise ValueError(f"Grid position not found for view {view_name} and dataset {vitessce_dataset_name}")
     if "grid_xywh" in view and "grid_xywh" in view["datasets"][vitessce_dataset_name]:
-        raise ValueError("Grid cannot be specified twice. " +
-            f"Specify either grid_xywh for each dataset with the view {view_name}, " +
-            "or provide a grid_offset_xy per dataset.")
+        raise ValueError("'grid_xywh' cannot be specified twice. " +
+            "Set it either once on the view (use " +
+            "grid_offset_xy at the dataset level to shift it), or once per dataset.")
     if "grid_xywh" in view:
         grid = view["grid_xywh"]
         grid_offset = vitessce_dataset.get("grid_offset_xy", [0, 0])
