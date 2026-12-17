@@ -18,6 +18,7 @@ ANNDATA_COMPONENTS = {
     "description": "description",
     "feature_list": "featureList",
     "status": "status",
+    "cell_type_counts": "clxptCellTypeCounts"
 }
 SPATIAL_COMPONENTS = {
     "spatial": "spatialBeta",
