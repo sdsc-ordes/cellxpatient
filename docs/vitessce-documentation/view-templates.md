@@ -33,8 +33,9 @@ sections refer to. A dataset has:
 For `spatialdata_zarr` datasets, the build also reads how many microns one unit
 of the store's coordinates spans: the image's `microns_per_pixel` attribute, or
 else the scale of the first segmentation's outlines. It writes the value to the
-config as `clxptOptions.micronsPerUnit`, for the spatial view's scale bar,
-unless the spatial datasets disagree.
+config as `clxptOptions.micronsPerUnit`, which sizes the spatial view's scale
+bar. Without a value, or when the spatial datasets disagree, the scale bar is
+hidden.
 
 The build also lists, for each cell set hierarchy (`obs_set_names`), its set
 names in the order Vitessce colours them, as `clxptOptions.setOrder`: category
