@@ -92,6 +92,22 @@ def test_unsupported_view_name_raises(
         _ = build_config(template(views={"heatmapp": view_field()}))
 
 
+@pytest.mark.parametrize(("datasets", "message"), [
+    pytest.param(["dataset_tset"], "dataset_tset", id="unknown-dataset"),
+    pytest.param([], "lists no datasets", id="empty-list"),
+])
+def test_invalid_view_datasets_raise(
+    build_config: Callable[..., dict[str, Any]],
+    template: Callable[..., Path],
+    datasets: list[str],
+    message: str,
+) -> None:
+    views = {"heatmap": {"grid_xywh": [0, 0, 6, 6], "datasets": datasets}}
+
+    with pytest.raises(ValueError, match=message):
+        _ = build_config(template(views=views))
+
+
 def test_scatterplot_shows_umap(
     build_config: Callable[..., dict[str, Any]],
     template: Callable[..., Path],
