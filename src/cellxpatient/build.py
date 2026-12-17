@@ -180,9 +180,10 @@ def breakdown_props(dataset: dict[str, Any]) -> dict[str, Any]:
     """
     Derive cell type breakdown props from dataset's set lists, as template defaults.
 
-    Several cell type lists become its row lists; spot rows come from set lists
-    (often clusters), not cell types, and without cell type list rows come from
-    first set list, so title names what rows are.
+    Cell type lists become its row lists, unless only one is listed first, view's
+    own default; spot rows come from set lists (often clusters), not cell types,
+    and without cell type list rows come from first set list, so title names what
+    rows are.
 
     Parameters:
     -----------
@@ -203,7 +204,7 @@ def breakdown_props(dataset: dict[str, Any]) -> dict[str, Any]:
         if "cell type" in f"{name} {column}".lower().replace("_", " ")
     ]
     props: dict[str, Any] = {}
-    if len(cell_type_lists) > 1:
+    if cell_type_lists and cell_type_lists != names[:1]:
         props["rowHierarchies"] = cell_type_lists
     if data.get("obs_spots_path"):
         props["title"] = "Spot Sets in Selection"

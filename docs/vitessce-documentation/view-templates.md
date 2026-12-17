@@ -68,10 +68,10 @@ two selections side by side. Types come from the first cell set list, or from
 the lists named in its `rowHierarchies` prop. Link it to the same coordination
 space as the Cell Sets view so it follows their selection and colours. Unless
 the template sets them, the build derives its props from the dataset's set
-lists: several lists whose column or name contains "cell type" become its
-`rowHierarchies`, and its `title` becomes "Spot Sets in Selection" for spots, or
-names the first set list (e.g. "Clusters in Selection") when no list holds cell
-types.
+lists: the lists whose column or name contains "cell type" become its
+`rowHierarchies` (left out when the only one already comes first), and its
+`title` becomes "Spot Sets in Selection" for spots, or names the first set list
+(e.g. "Clusters in Selection") when no list holds cell types.
 
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
