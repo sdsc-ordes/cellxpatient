@@ -1,0 +1,133 @@
+name: Visium Mesothelioma Example - Spatial Data
+description: Visualization of gene expression in spatial transcriptomics
+
+datasets:
+  visium_meso:
+    dataset_path: visium_meso_example.zarr
+    type: spatialdata_zarr
+
+    data:
+      image_path: images/he
+      obs_embedding_names: [UMAP, Sample UMAP]
+      obs_embedding_paths: [tables/table/obsm/X_umap, tables/table/obsm/X_sample_umap]
+      obs_seg_paths: []
+      obs_set_names: [Cluster, Coarse Cluster]
+      obs_set_paths: [tables/table/obs/cluster, tables/table/obs/cluster_coarse]
+      obs_spots_path: shapes/spots
+
+
+
+views:
+  description:
+    datasets:
+      - visium_meso
+    grid_xywh: [0, 4, 3, 1]
+    props:
+      description: >-
+        Example view of Visium data (GEO GSE300851, sample PBC_PR_6837).
+        Clusters and UMAPs are artificially generated test data, included to
+        showcase the viewer; they are not the published analysis.
+
+  dotplot:
+    datasets:
+      - visium_meso
+    grid_xywh: [3, 4, 5, 2]
+    props:
+      title: Mean Expression by Spot Set
+
+  feature_list:
+    datasets:
+      - visium_meso
+    grid_xywh: [10, 0, 2, 2]
+
+  layer_controller:
+    datasets:
+      - visium_meso
+    grid_xywh: [0, 0, 3, 4]
+
+  obs_sets:
+    datasets:
+      - visium_meso
+    grid_xywh: [10, 2, 2, 2]
+
+  scatterplot:
+    datasets:
+      - visium_meso
+    grid_xywh: [7, 0, 3, 4]
+    props:
+      title: UMAP
+
+  spatial:
+    datasets:
+      - visium_meso
+    grid_xywh: [3, 0, 4, 4]
+
+  status:
+    datasets:
+      - visium_meso
+    grid_xywh: [0, 5, 3, 1]
+
+  violin:
+    datasets:
+      - visium_meso
+    grid_xywh: [8, 4, 4, 2]
+
+
+coordination:
+  # Dot plot left out: dot click writes its gene into strategy for all linked
+  # views. Listed before global so spot layer can inherit it, as spots read
+  # it per layer
+  aggregation:
+    datasets:
+    - visium_meso
+
+    views:
+    - spatial
+    - layer_controller
+    - scatterplot
+    - obs_sets
+    - feature_list
+    - violin
+
+    values:
+      featureAggregationStrategy: mean
+
+  global:
+    datasets:
+    - visium_meso
+
+    views:
+    - obs_sets
+    - scatterplot
+    - feature_list
+    - dotplot
+    - violin
+
+    values:
+      featureSelection: null
+      featureType: gene
+      featureValueColormapRange: [0.0, 1.0]
+      featureValueType: expression
+      obsColorEncoding: cellSetSelection
+      obsSetColor: null
+      obsSetSelection: null
+      obsType: spot
+
+    per_layer:
+      image_layer:
+        values:
+          spatialChannelLabelsOrientation: horizontal
+        views:
+        - spatial
+        - layer_controller
+      spot_layer:
+        inherit: true
+        values:
+          spatialLayerOpacity: 1
+          spatialLayerVisible: true
+          spatialSpotFilled: true
+          spatialSpotStrokeWidth: 1
+          tooltipsVisible: true
+        views:
+        - spatial
+        - layer_controller

@@ -40,6 +40,11 @@ The build also lists, for each cell set hierarchy (`obs_set_names`), its set
 names in the order Vitessce colours them, as `clxptOptions.setOrder`: category
 order for categorical columns, sorted names otherwise.
 
+A `spatialdata_zarr` dataset of spots, such as a converted Visium sample, sets
+`obs_spots_path` (for example `shapes/spots`) and `obs_seg_paths: []` in its
+`data`. Its observations are then of type `spot` rather than `cell`, so the
+template's `obsType` values should say `spot` too.
+
 #### Views
 
 Defines which Vitessce views are displayed, which datasets they refer to, and
@@ -133,6 +138,11 @@ scopes of its space and of the spaces listed before it in the template:
 listed coordination types. When two spaces have a scope of the same type, the
 channel's own space wins. An inherited scope takes precedence over a value of
 the same type in the channel's own `values`.
+
+A spot dataset uses `spot_layer` instead of `segmentation_layer`, with its own
+`values`, `views` and the same `inherit` options as a channel. The build reads
+the spots' radius from the store and sets it as `spatialSpotRadius`, unless the
+layer's `values` give one.
 
 The spatial example uses this to display the morphology image together with
 outlined cell boundaries, coloured like the other views (by cell set or by the

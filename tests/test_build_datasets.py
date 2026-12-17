@@ -2,10 +2,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
+import yaml
+import zarr
 
 from cellxpatient.datasets import DatasetError
-from cellxpatient.settings import DATA_URL
+from cellxpatient.settings import CENTROIDS_KEY, DATA_URL
 
 
 def test_name_and_description_config(
@@ -195,3 +198,75 @@ def test_default_spatial_options_overriden(
     assert spatial_options["image"]["path"] == "images/another_image"
     assert spatial_options["obsSets"]["obsSets"][0]["path"] == "tables/table/obs/pred_cell_type"
     assert spatial_options["obsSets"]["obsSets"][0]["name"] == "Cell Type"
+
+
+SPOT_OPTIONS = {
+    "obs_seg_paths": [],
+    "obs_spots_path": "shapes/spots",
+}
+
+
+@pytest.fixture
+def spot_store(data_dir: Path, spatial_zarr: str) -> str:
+    store_path = data_dir / spatial_zarr
+    root = zarr.open_group(store_path, mode="r+")
+    root.require_group("shapes/spots")
+    root.require_group(f"tables/table/obsm/{CENTROIDS_KEY}")
+    pd.DataFrame({"radius": [4.5, 4.5]}).to_parquet(
+        store_path / "shapes" / "spots" / "shapes.parquet"
+    )
+    return spatial_zarr
+
+
+def test_spot_dataset_reads_spots_without_segmentations(
+    build_config: Callable[...,dict[str,Any]],
+    template: Callable[..., Path],
+    spot_store: str,
+) -> None:
+    config = build_config(template(dataset_type="spatialdata_zarr", data=SPOT_OPTIONS))
+
+    files = config["datasets"][0]["files"]
+    spatial_file = next(file for file in files if file["fileType"] == "spatialdata.zarr")
+
+    assert spatial_file["options"]["obsSpots"]["path"] == "shapes/spots"
+    assert spatial_file["coordinationValues"]["obsType"] == "spot"
+    assert not [file for file in files if file["fileType"] == "shapes.spatialdata.zarr"]
+    # Spot layer builds own lasso index, so centroids are not served
+    assert not [file for file in files if file["fileType"] == "anndata.zarr"]
+
+
+def test_spot_layer_reads_radius_from_store(
+    build_config: Callable[...,dict[str,Any]],
+    template: Callable[..., Path],
+    spot_store: str,
+) -> None:
+    template_path = template(dataset_type="spatialdata_zarr", data=SPOT_OPTIONS)
+    with open(template_path) as handle:
+        content = yaml.safe_load(handle)
+    content["views"] = {
+        view: {"datasets": ["dataset_test"], "grid_xywh": [0, 0, 1, 1]}
+        for view in ("spatial", "layer_controller")
+    }
+    content["coordination"] = {
+        "global": {
+            "datasets": ["dataset_test"],
+            "views": [],
+            "values": {"obsType": "spot"},
+            "per_layer": {
+                "spot_layer": {
+                    "inherit": True,
+                    "values": {"spatialSpotFilled": True},
+                    "views": ["spatial", "layer_controller"],
+                }
+            },
+        }
+    }
+    with open(template_path, "w") as handle:
+        yaml.safe_dump(content, handle)
+
+    config = build_config(template_path)
+
+    space = config["coordinationSpace"]
+    assert list(space["spatialSpotRadius"].values()) == [4.5]
+    assert list(space["spatialSpotFilled"].values()) == [True]
+    assert "spotLayer" in space

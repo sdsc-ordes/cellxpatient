@@ -230,12 +230,14 @@ def add_spatial_dataset(
     vitessce_dataset = vc.add_dataset(
         name=dataset_name)
 
+    # Spots (Visium) get own obsType, which names their layer in viewer
+    spots = bool(options.get("obs_spots_path"))
     _ = vitessce_dataset.add_object(
         SpatialDataWrapper(
             sdata_path=str(spatialzarr_path.relative_to(DATA_DIR)),
             **options,
             coordination_values={
-                "obsType": "cell",
+                "obsType": "spot" if spots else "cell",
                 "featureType": "gene",
                 "featureValueType": "expression",
             }
@@ -277,9 +279,10 @@ def add_spatial_dataset(
         )
 
     # No SpatialData file type carries cell locations, so table is added again
-    # as plain AnnData; stores converted before centroids were written have none
+    # as plain AnnData; stores converted before centroids were written have none.
+    # Spot layer builds own lasso index from spots, so needs none
     table_path = spatialzarr_path / "tables" / "table"
-    if (table_path / "obsm" / CENTROIDS_KEY).is_dir():
+    if not spots and (table_path / "obsm" / CENTROIDS_KEY).is_dir():
         _ = vitessce_dataset.add_object(
             AnnDataWrapper(
                 adata_path=str(table_path.relative_to(DATA_DIR)),
@@ -378,15 +381,43 @@ def read_config_microns_per_unit(
         if dataset["type"] != "spatialdata_zarr":
             continue
         options = get_dataset_data(dataset.get("data", {}), SPATIALDATA_DEFAULTS)
+        # Spot stores may list no segmentation; their image holds the value
         values.add(
             read_microns_per_unit(
                 get_valid_dataset_path(dataset),
                 options["image_path"],
-                options["obs_seg_paths"][0],
+                next(iter(options["obs_seg_paths"]), ""),
             )
         )
 
     return values.pop() if len(values) == 1 else None
+
+
+# Function to read radius spot layer draws spots with
+def read_spot_radius(dataset: dict[str, Any]) -> float:
+    """
+    Read spot radius of spatial dataset's spots element.
+
+    Viewer's spot layer takes one radius for all spots, in units of store's
+    frame; Visium converter writes same radius on every spot.
+
+    Parameters:
+    -----------
+    dataset: dict
+      Template's dataset entry, with 'obs_spots_path' in its data.
+
+    Returns:
+    --------
+    radius: float
+      Radius of first spot.
+    """
+    spots_path = dataset["data"]["obs_spots_path"]
+    shapes = pd.read_parquet(
+        get_valid_dataset_path(dataset) / spots_path / "shapes.parquet",
+        columns=["radius"],
+    )
+
+    return float(shapes["radius"].iloc[0])
 
 
 # Function to list obs column's set names in order Vitessce colours them

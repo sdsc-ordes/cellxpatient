@@ -43,9 +43,10 @@ flowchart LR
     F --> G[Serve / deploy view]
 ```
 
-1. **Preprocess** converts a dataset (AnnData or Xenium) into a Vitessce-ready
-   zarr store. Eventually this step will happen completely upstream this
-   package. For now, there are still remaining reformatting steps necessary.
+1. **Preprocess** converts a dataset (AnnData, Xenium or Visium) into a
+   Vitessce-ready zarr store. Eventually this step will happen completely
+   upstream this package. For now, there are still remaining reformatting steps
+   necessary.
 2. **Build** generates a Vitessce view configuration from a human-readable YAML
    template (see the
    [documentation](docs/vitessce-documentation/view-templates.md) about the view
