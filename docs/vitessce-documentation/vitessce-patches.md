@@ -120,6 +120,17 @@ a feature, and a readable string to search for after an upgrade.
   overflows and the expand button wraps onto a line of its own. Without the
   minimum, the cell follows the 12-column grid, as in Vitessce 4.0. Search for
   `minWidth: "44px"`.
+- **crosshair position** (bug fix): a cell hovered in another view (such as the
+  UMAP) is marked in the spatial view by a crosshair, which was drawn below the
+  cell, because the offset that stacks tooltips in the hovered view also moved
+  it. The offset now applies only in the hovered view. Search for `Pixel Value`,
+  just above the snippet.
+- **lasso empty selections** (bug fix): a lasso in the spatial view ran on every
+  visible segmentation channel, and each channel without cell locations (such as
+  Nucleus) added an empty set to Cell Sets beside the real one. It now runs only
+  on channels with locations, as long as any segmentation layer is shown, so it
+  also works with only Nucleus visible. Search for `getObsSpotsQuadTree` (the
+  first match), just above the snippet.
 
 #### Interaction
 

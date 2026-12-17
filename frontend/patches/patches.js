@@ -149,4 +149,24 @@ export const PATCHES = [
     find: "hasCheckedSetsToComplement: V }) })] });",
     replace: 'hasCheckedSetsToComplement: V }, "setOperations")] })] });',
   },
+  {
+    // Offset stacking tooltips only in hovered view: elsewhere it moved
+    // crosshair below cell (C: hovered view, e: this view, Z: cell's y)
+    name: "crosshair position",
+    find: "y: Z + (S += 20 + 15 * Object.keys($).length),",
+    replace: "y: C === e ? Z + (S += 20 + 15 * Object.keys($).length) : Z,",
+  },
+  {
+    // Lasso only channels with quadtree, while any segmentation is shown:
+    // others added empty selection each (a: layers, l: channels per layer,
+    // u, A: layer and channel values)
+    name: "lasso empty selections",
+    find:
+      "...a.filter((g) => u?.[0]?.[g]?.[X.SPATIAL_LAYER_VISIBLE]).flatMap((g) => " +
+      "l[g].filter((h) => A?.[0]?.[g]?.[h]?.[X.SPATIAL_CHANNEL_VISIBLE] && c?.[g]?.[h]).map(",
+    replace:
+      "...(a.some((k) => u?.[0]?.[k]?.[X.SPATIAL_LAYER_VISIBLE] && " +
+      "l[k].some((j) => A?.[0]?.[k]?.[j]?.[X.SPATIAL_CHANNEL_VISIBLE])) ? a : []).flatMap((g) => " +
+      "l[g].filter((h) => this.getObsSegmentationsQuadTree(g, h)).map(",
+  },
 ]
