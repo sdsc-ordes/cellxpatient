@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 import zarr
@@ -63,7 +64,15 @@ def test_read_set_order_keeps_category_order_of_present_sets(tmp_path):
     assert read_set_order(tmp_path / "obs" / "clusters") == ["2", "10"]
 
 
-def test_read_set_order_sorts_plain_strings(tmp_path):
-    write_column(tmp_path / "obs" / "types", pd.array(["b", "a", None, "b"]))
+@pytest.mark.parametrize(
+    "values",
+    [
+        pd.array(["b", "a", None, "b"]),
+        # Stored as array; categorical and nullable columns are groups
+        np.array(["b", "a", "b"], dtype=object),
+    ],
+)
+def test_read_set_order_sorts_plain_strings(tmp_path, values):
+    write_column(tmp_path / "obs" / "types", values)
 
     assert read_set_order(tmp_path / "obs" / "types") == ["a", "b"]

@@ -408,7 +408,7 @@ def read_set_order(column_path: Path) -> list[str]:
     names: list of str
       Set names present in column, in palette order; missing values excluded.
     """
-    values = read_elem(zarr.open_group(column_path, mode="r"))
+    values = read_elem(zarr.open(column_path, mode="r"))
     present = pd.Series(values).dropna()
     if isinstance(present.dtype, pd.CategoricalDtype):
         used = set(present.unique())
