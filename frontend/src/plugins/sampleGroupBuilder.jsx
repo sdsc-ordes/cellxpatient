@@ -15,7 +15,7 @@ import {
   useMatchingLoader,
 } from "clxpt-vitessce-internals"
 
-import { REFRESH_SAMPLE_SETS } from "./sampleSetsRefresh.js"
+import { REFRESH_SAMPLE_SETS, groupsFromLoader } from "./sampleSetsRefresh.js"
 
 const EMPTY_DRAFTS = { A: {}, B: {} }
 
@@ -200,8 +200,10 @@ export function SampleGroupBuilderSubscriber(props) {
   // External function to refresh the cached samples.csv data
   const refreshSampleSets = useAsyncFunction(REFRESH_SAMPLE_SETS)
 
-  const [drafts, setDrafts] = useState(EMPTY_DRAFTS)
-  const [appliedGroups, setAppliedGroups] = useState(null)
+  // After Restore, loader URL carries comparison applied before remount
+  const [restoredGroups] = useState(() => groupsFromLoader(sampleSetsLoader))
+  const [drafts, setDrafts] = useState(restoredGroups ?? EMPTY_DRAFTS)
+  const [appliedGroups, setAppliedGroups] = useState(restoredGroups)
   const [applying, setApplying] = useState(false)
   const [applyError, setApplyError] = useState(null)
 

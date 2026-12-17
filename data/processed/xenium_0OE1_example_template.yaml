@@ -16,6 +16,12 @@ datasets:
 
 
 views:
+  # Composition by cell type of selected sets or lasso regions
+  cell_type_counts:
+    datasets:
+      - xenium_0OE1
+    grid_xywh: [8, 4, 4, 2]
+
   description:
     datasets:
       - xenium_0OE1
@@ -23,17 +29,26 @@ views:
     props:
       description: Example view of spatial data (Xenium 0OE1)
 
-  dotplot:
-    datasets:
-      - xenium_0OE1
-    grid_xywh: [3, 4, 5, 2]
-    props:
-      title: Mean Expression by Cell Set
-
   feature_list:
     datasets:
       - xenium_0OE1
     grid_xywh: [10, 0, 2, 2]
+
+  # Tab panel: one slot, views inside shown one at a time, in this order
+  plots:
+    grid_xywh: [3, 4, 5, 2]
+    tabs:
+      dotplot:
+        label: Dot plot
+        datasets:
+          - xenium_0OE1
+        props:
+          title: Mean Expression by Cell Set
+
+      violin:
+        label: Violin plot
+        datasets:
+          - xenium_0OE1
 
   layer_controller:
     datasets:
@@ -61,11 +76,6 @@ views:
     datasets:
       - xenium_0OE1
     grid_xywh: [0, 5, 3, 1]
-
-  violin:
-    datasets:
-      - xenium_0OE1
-    grid_xywh: [8, 4, 4, 2]
 
 
 coordination:
@@ -96,6 +106,7 @@ coordination:
     - feature_list
     - dotplot
     - violin
+    - cell_type_counts
 
     values:
       featureSelection: null

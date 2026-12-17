@@ -1,3 +1,4 @@
+# Reference skeleton showing every option; not buildable, copy and fill it in
 name:
 description:
 
@@ -32,6 +33,18 @@ views:
     grid_xywh: [0, 0, 6, 2]
     props:
       <props_name>: <props_value>
+
+  # Tab panel: any name that is not a view type; its views share its slot and
+  # show one at a time, in listed order
+  <panel_name>:
+    grid_xywh: [0, 2, 6, 2]
+    tabs:
+      <view_type_2>:
+        label: <tab_label>
+        datasets:
+          - <dataset_id>
+        props:
+          <props_name>: <props_value>
 
 coordination:
   # Coordination spaces define shared elements (e.g. coloring) that should be coordinated

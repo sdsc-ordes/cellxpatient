@@ -17,12 +17,24 @@ const LAYER_ROW_WRAP_WIDTH = 300
 export const PATCHES = [
   {
     // Internals for plugins (Ua useLoaders, jg useMatchingLoader, JD
-    // useAsyncFunction, Ha TitleInfo), imported as "clxpt-vitessce-internals"
+    // useAsyncFunction, Ha TitleInfo, Io coordination types per view type, Cb
+    // useObsSetsData, pl useReady, eg useUrls, qA mergeObsSets), imported as
+    // "clxpt-vitessce-internals"
     name: "view internals",
     find: "export {\n  SUt as $,",
     replace:
       "export {\n  Ua as useLoaders, jg as useMatchingLoader, " +
-      "JD as useAsyncFunction, Ha as TitleInfo,\n  SUt as $,",
+      "JD as useAsyncFunction, Ha as TitleInfo, " +
+      "Io as componentCoordinationTypes, Cb as useObsSetsData, " +
+      "pl as useReady, eg as useUrls, qA as mergeObsSets,\n  SUt as $,",
+  },
+  {
+    // Served data never changes: views mounted later (tab switch) reuse
+    // loaded queries instead of refetching and flashing loading state;
+    // failed ones retry on mount, unused kept 10 min for gene changes
+    name: "queries never stale",
+    find: "refetchOnWindowFocus: !1,",
+    replace: "refetchOnWindowFocus: !1, staleTime: 1 / 0, gcTime: 6e5,",
   },
   {
     // Grow plot with gene count so circles do not overlap (C: plot data)

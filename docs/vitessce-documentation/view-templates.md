@@ -2,9 +2,11 @@
 
 Vitessce configurations are generated programmatically with the Vitessce Python
 API in [build.py](../../src/cellxpatient/build.py). To make views easier to
-write, a view is described in a more readable YAML template (see
-[example_template.yaml](../../data/processed/example_template.yaml)), which
-`clxpt build` turns into a Vitessce JSON config.
+write, a view is described in a more readable YAML template, which `clxpt build`
+turns into a Vitessce JSON config.
+[example_template.yaml](../../data/processed/example_template.yaml) is a
+reference skeleton showing every option. It does not build as it is: copy it and
+fill in the placeholders.
 
 ### Template structure
 
@@ -55,9 +57,44 @@ per dataset. The scatterplot always shows the embedding named `UMAP`. Optional
 a plain click adds or removes a gene; a template can set either prop to override
 it.
 
+`cell_type_counts` is a view of this project rather than of Vitessce: it counts
+the cells of each type in the selected cell sets or lasso regions, and compares
+two selections side by side. Types come from the first cell set list, or from
+the lists named in its `rowHierarchies` prop. Link it to the same coordination
+space as the Cell Sets view so it follows their selection and colours. Unless
+the template sets them, the build derives its props from the dataset's set
+lists: several lists whose column or name contains "cell type" become its
+`rowHierarchies`, and its `title` becomes "Spot Sets in Selection" for spots, or
+names the first set list (e.g. "Clusters in Selection") when no list holds cell
+types.
+
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
 `datasets`. The view-level grid takes precedence.
+
+Several views can share one slot as the tabs of a panel, shown one at a time. A
+tab panel is an entry of `views` whose name is not a view type, with a
+`grid_xywh` and a `tabs` mapping. Each tab is a view keyed by its type, with its
+`datasets` and `props` as usual and a `label` for its tab, but no grid of its
+own: it takes the panel's slot. Tabs appear in the order listed. Coordination
+spaces name a tab by its view type, like any other view, and each tab keeps its
+own coordination scopes. A view type used as a tab cannot appear elsewhere in
+`views`. The frontend can show dot plots and violin plots as tabs.
+
+```yaml
+views:
+  plots:
+    grid_xywh: [3, 4, 5, 2]
+    tabs:
+      dotplot:
+        label: Dot plot
+        datasets:
+          - xenium_0OE1
+      violin:
+        label: Violin plot
+        datasets:
+          - xenium_0OE1
+```
 
 #### Coordination
 
@@ -125,7 +162,8 @@ boundaries inherit it too, which is why the template lists `aggregation` before
 `global`. The cell boundaries also set their own colour and visibility, as the
 nucleus boundaries do: a type one channel sets and the other lacks can otherwise
 take the first channel's value. Scopes B and C are the own values of the nucleus
-boundaries and of the image layer.
+boundaries and of the image layer. The dot plot and the violin plot share one
+panel as tabs, each keeping its own scopes.
 
 <table>
   <tr>
@@ -150,8 +188,8 @@ boundaries and of the image layer.
   <tr>
     <td>Row 5</td>
     <td>Description</td>
-    <td colspan="2" rowspan="2">Dot plot (Scope A)</td>
-    <td colspan="2" rowspan="2">Gene-linked Violin Plot (Scopes A, D)</td>
+    <td colspan="2" rowspan="2">Tab panel: Dot plot (Scope A) and Gene-linked Violin Plot (Scopes A, D)</td>
+    <td colspan="2" rowspan="2">Cell type breakdown (Scope A)</td>
   </tr>
   <tr>
     <td>Row 6</td>

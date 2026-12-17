@@ -58,7 +58,10 @@ a feature, and a readable string to search for after an upgrade.
 
 - **view internals** (feature): exports the hooks and the title bar component
   that the Group Builder needs (`useLoaders`, `useMatchingLoader`,
-  `useAsyncFunction`, `TitleInfo`) from Vitessce's main chunk, as the `vitessce`
+  `useAsyncFunction`, `TitleInfo`), the coordination types of each view type
+  that the tab view needs (`componentCoordinationTypes`), and the cell set hooks
+  and helper that the cell type breakdown needs (`useObsSetsData`, `useReady`,
+  `useUrls`, `mergeObsSets`), from Vitessce's main chunk, as the `vitessce`
   package does not export them. Plugins import them through the
   `clxpt-vitessce-internals` alias, which
   [vite.config.js](../../frontend/vite.config.js) points at that chunk by its
@@ -67,6 +70,15 @@ a feature, and a readable string to search for after an upgrade.
   final `export` statement; search for `Unrecognized URL Param Version` just
   above it. Importing from `@vitessce/*` packages instead would load a second
   copy of Vitessce, whose internals do not share state with the first.
+
+#### Loading
+
+- **queries never stale** (bug fix): Vitessce treated loaded data as stale at
+  once, so a view shown later, such as the other plot of a tab view, loaded the
+  data again and every view sharing it flashed its loading indicator, although
+  nothing was downloaded. Loaded data is now kept for the whole visit, except
+  data unused for 10 minutes, and failed loads are still retried. Search for
+  `refetchOnWindowFocus` (the second match).
 
 #### Display
 

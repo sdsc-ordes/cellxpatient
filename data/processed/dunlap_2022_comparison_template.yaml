@@ -34,12 +34,21 @@ views:
       - dunlap_2022
     grid_xywh: [10, 2, 2, 2]
 
-  dotplot:
-    datasets:
-      - dunlap_2022
+  # Tab panel: one slot, views inside shown one at a time, in this order
+  plots:
     grid_xywh: [0, 4, 8, 2]
-    props:
-      title: Mean Expression by Cell Set
+    tabs:
+      dotplot:
+        label: Dot plot
+        datasets:
+          - dunlap_2022
+        props:
+          title: Mean Expression by Cell Set
+
+      violin:
+        label: Violin plot
+        datasets:
+          - dunlap_2022
 
   feature_list:
     datasets:
@@ -48,7 +57,8 @@ views:
     props:
       enableMultiSelect: true
 
-  violin:
+  # Composition by cell type of selected sets or lasso regions
+  cell_type_counts:
     datasets:
       - dunlap_2022
     grid_xywh: [8, 4, 4, 2]
@@ -66,12 +76,16 @@ coordination:
       - dotplot
       - feature_list
       - group_builder
+      - cell_type_counts
     values:
       obsType: cell
       featureType: gene
       featureValueType: expression
       featureSelection: null
       obsColorEncoding: cellSetSelection
+      # Declared, so breakdown follows Cell Sets by link, not by auto-init
+      obsSetColor: null
+      obsSetSelection: null
       sampleType: sample
       sampleSetSelection: []
       sampleSetFilter: []

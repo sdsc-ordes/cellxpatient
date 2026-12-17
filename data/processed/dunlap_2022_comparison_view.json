@@ -93,6 +93,12 @@
     "obsColorEncoding": {
       "A": "cellSetSelection"
     },
+    "obsSetColor": {
+      "A": null
+    },
+    "obsSetSelection": {
+      "A": null
+    },
     "sampleType": {
       "A": "sample"
     },
@@ -116,6 +122,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A"
@@ -135,6 +143,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A",
@@ -157,6 +167,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A",
@@ -168,27 +180,6 @@
       "h": 2
     },
     {
-      "component": "dotPlot",
-      "coordinationScopes": {
-        "dataset": "A",
-        "obsType": "A",
-        "featureType": "A",
-        "featureValueType": "A",
-        "featureSelection": "A",
-        "obsColorEncoding": "A",
-        "sampleType": "A",
-        "sampleSetSelection": "A",
-        "sampleSetFilter": "A"
-      },
-      "x": 0,
-      "y": 4,
-      "w": 8,
-      "h": 2,
-      "props": {
-        "title": "Mean Expression by Cell Set"
-      }
-    },
-    {
       "component": "featureList",
       "coordinationScopes": {
         "dataset": "A",
@@ -197,6 +188,8 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
         "sampleSetFilter": "A",
@@ -212,7 +205,7 @@
       }
     },
     {
-      "component": "obsSetFeatureValueDistribution",
+      "component": "clxptCellTypeCounts",
       "coordinationScopes": {
         "dataset": "A",
         "obsType": "A",
@@ -220,15 +213,67 @@
         "featureValueType": "A",
         "featureSelection": "A",
         "obsColorEncoding": "A",
+        "obsSetColor": "A",
+        "obsSetSelection": "A",
         "sampleType": "A",
         "sampleSetSelection": "A",
-        "sampleSetFilter": "A",
-        "featureAggregationStrategy": "A"
+        "sampleSetFilter": "A"
       },
       "x": 8,
       "y": 4,
       "w": 4,
       "h": 2
+    },
+    {
+      "component": "clxptTabs",
+      "x": 0,
+      "y": 4,
+      "w": 8,
+      "h": 2,
+      "coordinationScopes": {},
+      "props": {
+        "tabs": [
+          {
+            "label": "Dot plot",
+            "component": "dotPlot",
+            "coordinationScopes": {
+              "dataset": "A",
+              "obsType": "A",
+              "featureType": "A",
+              "featureValueType": "A",
+              "featureSelection": "A",
+              "obsColorEncoding": "A",
+              "obsSetColor": "A",
+              "obsSetSelection": "A",
+              "sampleType": "A",
+              "sampleSetSelection": "A",
+              "sampleSetFilter": "A"
+            },
+            "props": {
+              "title": "Mean Expression by Cell Set"
+            }
+          },
+          {
+            "label": "Violin plot",
+            "component": "obsSetFeatureValueDistribution",
+            "coordinationScopes": {
+              "dataset": "A",
+              "obsType": "A",
+              "featureType": "A",
+              "featureValueType": "A",
+              "featureSelection": "A",
+              "obsColorEncoding": "A",
+              "obsSetColor": "A",
+              "obsSetSelection": "A",
+              "sampleType": "A",
+              "sampleSetSelection": "A",
+              "sampleSetFilter": "A",
+              "featureAggregationStrategy": "A"
+            },
+            "props": {}
+          }
+        ]
+      }
     }
   ],
   "initStrategy": "auto",

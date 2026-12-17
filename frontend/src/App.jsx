@@ -1,11 +1,20 @@
 import { Vitessce } from "vitessce"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import "./App.css"
-import { refreshSampleSetsFunction } from "./plugins/sampleSetsRefresh.js"
+import {
+  refreshSampleSetsFunction,
+  withAppliedGroups,
+} from "./plugins/sampleSetsRefresh.js"
 import { sampleGroupBuilderPlugin } from "./plugins/sampleGroupBuilder.jsx"
+import { tabsPlugin } from "./plugins/tabsPlugin.js"
+import { cellTypeCountsPlugin } from "./plugins/cellTypeCountsPlugin.js"
 
 // Module-level constants, so Vitessce receives stable references.
-const pluginViewTypes = [sampleGroupBuilderPlugin]
+const pluginViewTypes = [
+  sampleGroupBuilderPlugin,
+  tabsPlugin,
+  cellTypeCountsPlugin,
+]
 const pluginAsyncFunctions = [refreshSampleSetsFunction]
 
 function resolveDataUrls(config) {
@@ -28,8 +37,51 @@ export default function App() {
   const [vitessceHeight, setVitessceHeight] = useState(null)
   const [followWindow, setFollowWindow] = useState(false)
   const [gridHeight, setGridHeight] = useState(null)
+  const [validateConfig, setValidateConfig] = useState(true)
+  const [closedCount, setClosedCount] = useState(0)
 
   const wrapperRef = useRef(null)
+  const fullConfig = useRef(null)
+  const liveConfig = useRef(null)
+  const restoreCount = useRef(0)
+
+  // First config Vitessce emits lists every view with its uid
+  const onConfigChange = useCallback((next) => {
+    if (!fullConfig.current) fullConfig.current = next
+    liveConfig.current = next
+    const open = new Set(next.layout.map((view) => view.uid))
+    setClosedCount(
+      fullConfig.current.layout.filter((view) => !open.has(view.uid)).length,
+    )
+  }, [])
+
+  // Vitessce cannot reopen closed view: remount it on live config, which
+  // keeps selections, with every view back at its original place
+  function restorePanels() {
+    const live = liveConfig.current
+    const full = fullConfig.current
+    const liveViews = new Map(live.layout.map((view) => [view.uid, view]))
+    const layout = full.layout.map((view) => ({
+      ...(liveViews.get(view.uid) ?? view),
+      x: view.x,
+      y: view.y,
+      w: view.w,
+      h: view.h,
+    }))
+    restoreCount.current += 1
+    // New uid makes Vitessce remount
+    const restored = withAppliedGroups({
+      ...live,
+      layout,
+      uid: `${full.uid}-restored-${restoreCount.current}`,
+    })
+    liveConfig.current = restored
+    setClosedCount(0)
+    // Emitted config can fail schema (spatial view writes alpha into
+    // colours in place); Vitessce allows skipping validation for it
+    setValidateConfig(false)
+    setConfig(restored)
+  }
 
   // Load configuration and choose the initial Vitessce height.
   useEffect(() => {
@@ -111,7 +163,21 @@ export default function App() {
         theme="dark"
         pluginViewTypes={pluginViewTypes}
         pluginAsyncFunctions={pluginAsyncFunctions}
+        onConfigChange={onConfigChange}
+        validateConfig={validateConfig}
       />
+      {closedCount > 0 && (
+        <button
+          type="button"
+          className="clxpt-restore-panels"
+          title="Reopen closed panels; selections are kept, data reloads"
+          onClick={restorePanels}
+        >
+          {closedCount === 1
+            ? "Restore closed panel"
+            : `Restore ${closedCount} closed panels`}
+        </button>
+      )}
     </div>
   )
 }
