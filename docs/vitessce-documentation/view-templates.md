@@ -46,12 +46,14 @@ A `spatialdata_zarr` dataset of spots, such as a converted Visium sample, sets
 `data`. Its observations are then of type `spot` rather than `cell`, so the
 template's `obsType` values should say `spot` too.
 
-A `spatialdata_zarr` dataset with cell segmentations can also set
-`obs_metric_path` to a numeric per-cell column of its table, such as
+A `spatialdata_zarr` dataset with cell segmentations can also list numeric
+per-cell columns of its table in `obs_metric_paths`, such as
 `tables/table/obs/transcript_counts` for Xenium or `tables/table/obs/umi_counts`
-for Visium HD. The build then adds that column as a `metric` feature, which a
-`metric_channel` (see Coordination) colours cells by. Spot datasets get no
-metric layer, as their spot layer has no channels.
+for Visium HD. The build then adds these columns as `metric` features, which a
+`metric_channel` (see Coordination) colours cells by, one at a time. A column of
+64-bit integers raises an error, as the viewer cannot load it: the converters
+write 32-bit ones. Spot datasets get no metric layer, as their spot layer has no
+channels.
 
 #### Views
 
@@ -80,6 +82,11 @@ lists: the lists whose column or name contains "cell type" become its
 `rowHierarchies` (left out when the only one already comes first), and its
 `title` becomes "Spot Sets in Selection" for spots, or names the first set list
 (e.g. "Clusters in Selection") when no list holds cell types.
+
+`metric_list` is a second gene list that shows the columns of `obs_metric_paths`
+instead of genes: clicking one colours the metric layer by it. It needs a
+`metric_channel` for its dataset. The build links the two, so `metric_list`
+cannot be listed in the `views` of a coordination space.
 
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
@@ -148,17 +155,16 @@ channel's own space wins. An inherited scope takes precedence over a value of
 the same type in the channel's own `values`.
 
 `segmentation_layer` can also have a `metric_channel`, for datasets that set
-`obs_metric_path`; datasets without it get no metric layer. The build draws it
+`obs_metric_paths`; datasets without it get no metric layer. The build draws it
 on the cell polygons, below the cell layer so that cells keep their tooltip on
-hover, and sets its `obsType` and `featureType` to `metric` and its
-`featureSelection` to the dataset's column. Its `values` should give it its own
-scopes rather than inherit, so that the metric colouring and its colour map
-range stay apart from the gene colouring. Vitessce gives the first channel of
+hover. It also sets the channel's `obsType`, `featureType`, `obsColorEncoding`
+and `featureSelection` (the first listed column), and raises an error if the
+template sets any of them, directly or through `inherit`. The channel should not
+inherit the colour map range either, so that metric and gene colouring stay
+apart. Vitessce gives the first channel of
 the list some of its own initial values, under scope names that clash with those
 of the other channels, so the metric channel should set every coordination type
-that another channel sets. The cell channel, no longer first, loses its own
-`obsHighlight` scope and shares the other views' one unless it sets
-`obsHighlight: null`.
+that another channel sets.
 
 A spot dataset uses `spot_layer` instead of `segmentation_layer`, with its own
 `values`, `views` and the same `inherit` options as a channel. The build reads
@@ -167,9 +173,9 @@ layer's `values` give one.
 
 The spatial example uses this to display the morphology image together with
 outlined cell boundaries, coloured like the other views (by cell set or by the
-selected genes), while the nucleus boundaries start hidden. A hidden metric
-layer colours cells by their transcript count when switched on in the layer
-controller.
+selected genes), while the nucleus boundaries start hidden. The metric layer
+starts hidden too: switched on in the layer controller, it colours cells by the
+column picked in the metric list.
 
 #### Custom
 
