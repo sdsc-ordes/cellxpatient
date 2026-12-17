@@ -128,8 +128,6 @@ coordination:
           inherit: true
           # Set every type nucleus sets, or cell takes nucleus's value
           values:
-            # Own scope, as Vitessce gave it while cells were first channel
-            obsHighlight: null
             spatialChannelColor: [255,255,255]
             spatialChannelVisible: true
             spatialSegmentationFilled: false
