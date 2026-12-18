@@ -14,5 +14,9 @@
       formatter = treefmt;
 
       packages.treefmt-lint = treefmt-lint;
+      packages.prettier = treefmtFormat.config.build.programs.prettier;
+      packages.ruff = treefmtFormat.config.build.programs.ruff-format;
+      packages.shfmt = treefmtFormat.config.build.programs.shfmt;
+      packages.shellcheck = treefmtLint.config.build.programs.shellcheck;
     };
 }

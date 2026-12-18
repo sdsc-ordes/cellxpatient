@@ -8,7 +8,7 @@ set -euo pipefail
 root_dir=$(git rev-parse --show-toplevel)
 cd "$root_dir"
 
-pathspecs=('*.sh' '*.bash' '*.envrc' '*.envrc.*')
+pathspecs=('*.sh' '*.bash' '*.envrc' '*.envrc.*' '.githooks/*')
 while IFS= read -r pattern || [[ -n $pattern ]]; do
     pattern=${pattern%$'\r'}
     [[ -z $pattern || $pattern == \#* ]] && continue

@@ -15,6 +15,8 @@
     enable = true;
     indent_size = 4;
   };
+  # Git hooks are shell scripts without an extension.
+  settings.formatter.shfmt.includes = [ ".githooks/*" ];
 
   # Nix.
   programs.nixfmt.enable = true;

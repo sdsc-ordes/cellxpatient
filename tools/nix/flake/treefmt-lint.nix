@@ -7,6 +7,9 @@
   # Shell.
   programs.shellcheck.enable = true;
 
+  # Git hooks are shell scripts without an extension.
+  settings.formatter.shellcheck.includes = [ ".githooks/*" ];
+
   # Python
   programs.ruff-check.enable = true;
 }

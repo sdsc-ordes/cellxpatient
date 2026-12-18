@@ -20,12 +20,6 @@ function main() {
     rm -rf ".prettierrc.yaml" || true
     ln -s "tools/configs/prettier/prettierrc.yaml" ".prettierrc.yaml"
 
-    rm -rf ".typos.toml" || true
-    ln -s "tools/configs/typos/typos.toml" ".typos.toml"
-
-    rm -rf ".yamllint.yaml" || true
-    ln -s "tools/configs/yamllint/yamllint.yaml" ".yamllint.yaml"
-
 }
 
 main "$@"

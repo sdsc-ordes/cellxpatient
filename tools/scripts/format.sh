@@ -8,7 +8,7 @@
 # and by the version below (prettier). Nix files are not formatted.
 set -euo pipefail
 
-prettier_version="3"
+prettier_version="3.9.10"
 
 root_dir=$(git rev-parse --show-toplevel)
 . "$root_dir/tools/ci/general.sh"
@@ -22,7 +22,7 @@ else
     uv run --only-group style ruff format
 
     # Same flags as programs.shfmt in tools/nix/treefmt.nix.
-    tools/scripts/shell-files.sh | xargs -0 --no-run-if-empty uv run shfmt -w -i 4
+    tools/scripts/shell-files.sh | xargs -0 --no-run-if-empty uv run --only-group style shfmt -w -i 4
 
     # Passing --ignore-path replaces prettier's defaults, so .gitignore is listed again.
     npx --yes "prettier@$prettier_version" --write --ignore-unknown \

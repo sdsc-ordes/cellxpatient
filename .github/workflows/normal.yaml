@@ -35,4 +35,13 @@ jobs:
         run: just ci npm ci --prefix frontend --no-audit --no-fund
 
       - name: lint
-        run: just ci just lint
+        run: |
+          just ci just lint
+          if ! git diff --exit-code; then
+            echo "::error::Linters fixed these files: run 'just lint' locally and commit the result."
+            exit 1
+          fi
+
+      - name: check tool versions
+        if: ${{ !cancelled() }}
+        run: just ci just check-tool-versions
