@@ -141,6 +141,13 @@ a feature, and a readable string to search for after an upgrade.
   white box instead of light grey, so it stays readable on light images such as
   H&E as well as dark ones. Uses `clxptScaleBarLayers` in `helpers.js`. Search
   for `layerName = "ScaleBarLayer"`, just below the snippet.
+- **set colours** (feature): cells of the `Unassigned` set are drawn grey, and
+  every other set takes the palette colour of its position in the config's
+  `clxptOptions.setOrder`, which the build reads from the store (falling back to
+  Vitessce's own position for sets not listed). This keeps each set's colour
+  when samples present different sets. Uses `clxptSetColourIndex` in
+  `helpers.js`, set by `App.jsx`. Search for
+  `// Need to add one because its an array.`, just above the snippet.
 
 #### Interaction
 

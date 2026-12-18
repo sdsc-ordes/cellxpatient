@@ -191,4 +191,15 @@ export const PATCHES = [
       'Wte.layerName = "ScaleBarLayer";',
     imports: ["clxptScaleBarLayers"],
   },
+  {
+    // Unassigned cells grey; other sets take palette slot from config's set
+    // order (o: set node, s: parent path, c: Vitessce's index, xl: palette)
+    name: "set colours",
+    find: "const f = o.color ? o.color : xl[c % xl.length];",
+    replace:
+      "const f = o.color ? o.color : " +
+      'o.name === "Unassigned" ? [128, 128, 128] : ' +
+      "xl[clxptSetColourIndex(s, o.name, c) % xl.length];",
+    imports: ["clxptSetColourIndex"],
+  },
 ]
