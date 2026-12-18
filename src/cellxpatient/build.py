@@ -540,7 +540,7 @@ def build_config(
     config_dict = vc.to_dict(base_url=DATA_URL)
     nest_tab_panels(config_dict, views_per_dataset, panels)
 
-    # Options for frontend; Vitessce drops unknown top-level keys
+    # Read by frontend's App.jsx, which removes it before Vitessce sees config
     options: dict[str, Any] = {}
     microns_per_unit = read_config_microns_per_unit(datasets)
     if microns_per_unit:

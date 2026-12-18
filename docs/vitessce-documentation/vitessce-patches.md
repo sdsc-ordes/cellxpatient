@@ -131,6 +131,16 @@ a feature, and a readable string to search for after an upgrade.
   on channels with locations, as long as any segmentation layer is shown, so it
   also works with only Nucleus visible. Search for `getObsSpotsQuadTree` (the
   first match), just above the snippet.
+- **scale bar size** (bug fix): the spatial view's scale bar counted one image
+  pixel as one micron, so its label was several times too large on Xenium. Its
+  length now comes from the config's `clxptOptions.micronsPerUnit`, which the
+  build reads from the store, and the bar is hidden when the config gives none.
+  Uses `clxptMicronsPerUnit` in `helpers.js`, set by `App.jsx`. Search for
+  `scalebar-layer` (the second match), inside the snippet.
+- **scale bar colour** (feature): the scale bar is drawn black on a translucent
+  white box instead of light grey, so it stays readable on light images such as
+  H&E as well as dark ones. Uses `clxptScaleBarLayers` in `helpers.js`. Search
+  for `layerName = "ScaleBarLayer"`, just below the snippet.
 
 #### Interaction
 
