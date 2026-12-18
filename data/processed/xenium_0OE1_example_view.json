@@ -91,6 +91,33 @@
           "coordinationValues": {
             "obsType": "cell"
           }
+        },
+        {
+          "fileType": "anndata.zarr",
+          "url": "/data/processed/0OE1_xenium_example.zarr/tables/table",
+          "options": {
+            "obsFeatureColumns": [
+              {
+                "path": "obs/cell_area"
+              },
+              {
+                "path": "obs/nucleus_area"
+              },
+              {
+                "path": "obs/nucleus_count"
+              },
+              {
+                "path": "obs/transcript_counts"
+              },
+              {
+                "path": "obs/genes_detected"
+              }
+            ]
+          },
+          "coordinationValues": {
+            "obsType": "metric",
+            "featureType": "metric"
+          }
         }
       ]
     }
@@ -106,13 +133,22 @@
       "A": "mean"
     },
     "featureSelection": {
-      "A": null
+      "A": null,
+      "B": [
+        "cell_area"
+      ]
     },
     "featureType": {
-      "A": "gene"
+      "A": "gene",
+      "B": "metric",
+      "init_A_obsSegmentations_0": "metric"
     },
     "featureValueColormapRange": {
       "A": [
+        0.0,
+        1.0
+      ],
+      "init_A_obsSegmentations_0": [
         0.0,
         1.0
       ]
@@ -122,11 +158,13 @@
     },
     "obsColorEncoding": {
       "A": "cellSetSelection",
+      "B": "geneSelection",
       "init_A_obsSegmentations_0": "spatialChannelColor"
     },
     "obsHighlight": {
       "A": null,
-      "init_A_obsSegmentations_0": null
+      "init_A_obsSegmentations_0": null,
+      "init_A_obsSegmentations_1": null
     },
     "obsSetColor": {
       "A": null
@@ -136,7 +174,9 @@
     },
     "obsType": {
       "A": "cell",
-      "init_A_obsSegmentations_0": "nucleus"
+      "B": "metric",
+      "init_A_obsSegmentations_0": "metric",
+      "init_A_obsSegmentations_1": "nucleus"
     },
     "imageLayer": {
       "init_A_image_0": "__dummy__"
@@ -153,7 +193,8 @@
       "init_A_obsSegmentations_0": {
         "segmentationLayer": [
           "init_A_obsSegmentations_0",
-          "init_A_obsSegmentations_1"
+          "init_A_obsSegmentations_1",
+          "init_A_obsSegmentations_2"
         ]
       }
     },
@@ -169,7 +210,8 @@
         "segmentationLayer": {
           "fileUid": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1",
+            "init_A_obsSegmentations_2": "init_A_obsSegmentations_2"
           },
           "segmentationChannel": {
             "init_A_obsSegmentations_0": [
@@ -177,72 +219,103 @@
             ],
             "init_A_obsSegmentations_1": [
               "init_A_obsSegmentations_1"
+            ],
+            "init_A_obsSegmentations_2": [
+              "init_A_obsSegmentations_2"
             ]
           }
         },
         "segmentationChannel": {
+          "obsType": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "A",
+            "init_A_obsSegmentations_2": "init_A_obsSegmentations_1"
+          },
+          "featureType": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "A"
+          },
+          "obsColorEncoding": {
+            "init_A_obsSegmentations_0": "B",
+            "init_A_obsSegmentations_1": "A",
+            "init_A_obsSegmentations_2": "init_A_obsSegmentations_0"
+          },
+          "featureSelection": {
+            "init_A_obsSegmentations_0": "B",
+            "init_A_obsSegmentations_1": "A"
+          },
+          "featureValueColormapRange": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "A"
+          },
+          "legendVisible": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
+          },
+          "obsHighlight": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "A",
+            "init_A_obsSegmentations_2": "init_A_obsSegmentations_1"
+          },
           "spatialChannelColor": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1",
+            "init_A_obsSegmentations_2": "init_A_obsSegmentations_2"
+          },
+          "spatialChannelOpacity": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
           },
           "spatialChannelVisible": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1",
+            "init_A_obsSegmentations_2": "init_A_obsSegmentations_2"
           },
           "spatialSegmentationFilled": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1",
+            "init_A_obsSegmentations_2": "init_A_obsSegmentations_2"
           },
           "spatialSegmentationStrokeWidth": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+          },
+          "tooltipCrosshairsVisible": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
+          },
+          "tooltipsVisible": {
             "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
           },
           "featureAggregationStrategy": {
-            "init_A_obsSegmentations_0": "A"
-          },
-          "featureSelection": {
-            "init_A_obsSegmentations_0": "A"
-          },
-          "featureType": {
-            "init_A_obsSegmentations_0": "A"
-          },
-          "featureValueColormapRange": {
-            "init_A_obsSegmentations_0": "A"
+            "init_A_obsSegmentations_1": "A"
           },
           "featureValueType": {
-            "init_A_obsSegmentations_0": "A"
-          },
-          "obsColorEncoding": {
-            "init_A_obsSegmentations_0": "A",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_0"
-          },
-          "obsHighlight": {
-            "init_A_obsSegmentations_0": "A",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_0"
+            "init_A_obsSegmentations_1": "A"
           },
           "obsSetColor": {
-            "init_A_obsSegmentations_0": "A"
+            "init_A_obsSegmentations_1": "A"
           },
           "obsSetSelection": {
-            "init_A_obsSegmentations_0": "A"
-          },
-          "obsType": {
-            "init_A_obsSegmentations_0": "A",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_0"
+            "init_A_obsSegmentations_1": "A"
           }
         }
       }
     },
     "segmentationLayer": {
       "init_A_obsSegmentations_0": "__dummy__",
-      "init_A_obsSegmentations_1": "__dummy__"
+      "init_A_obsSegmentations_1": "__dummy__",
+      "init_A_obsSegmentations_2": "__dummy__"
     },
     "fileUid": {
       "init_A_obsSegmentations_0": "cell",
-      "init_A_obsSegmentations_1": "nucleus"
+      "init_A_obsSegmentations_1": "cell",
+      "init_A_obsSegmentations_2": "nucleus"
     },
     "segmentationChannel": {
       "init_A_obsSegmentations_0": "__dummy__",
-      "init_A_obsSegmentations_1": "__dummy__"
+      "init_A_obsSegmentations_1": "__dummy__",
+      "init_A_obsSegmentations_2": "__dummy__"
+    },
+    "legendVisible": {
+      "init_A_obsSegmentations_0": true
     },
     "spatialChannelColor": {
       "init_A_obsSegmentations_0": [
@@ -251,21 +324,38 @@
         255
       ],
       "init_A_obsSegmentations_1": [
+        255,
+        255,
+        255
+      ],
+      "init_A_obsSegmentations_2": [
         0,
         0,
         139
       ]
     },
+    "spatialChannelOpacity": {
+      "init_A_obsSegmentations_0": 1
+    },
     "spatialChannelVisible": {
-      "init_A_obsSegmentations_0": true,
-      "init_A_obsSegmentations_1": false
+      "init_A_obsSegmentations_0": false,
+      "init_A_obsSegmentations_1": true,
+      "init_A_obsSegmentations_2": false
     },
     "spatialSegmentationFilled": {
-      "init_A_obsSegmentations_0": false,
-      "init_A_obsSegmentations_1": true
+      "init_A_obsSegmentations_0": true,
+      "init_A_obsSegmentations_1": false,
+      "init_A_obsSegmentations_2": true
     },
     "spatialSegmentationStrokeWidth": {
-      "init_A_obsSegmentations_0": 3.75
+      "init_A_obsSegmentations_0": 1,
+      "init_A_obsSegmentations_1": 3.75
+    },
+    "tooltipCrosshairsVisible": {
+      "init_A_obsSegmentations_0": true
+    },
+    "tooltipsVisible": {
+      "init_A_obsSegmentations_0": true
     }
   },
   "layout": [
@@ -297,7 +387,7 @@
         "dataset": "A"
       },
       "x": 0,
-      "y": 4,
+      "y": 5,
       "w": 3,
       "h": 1,
       "props": {
@@ -346,6 +436,20 @@
       "y": 0,
       "w": 3,
       "h": 4
+    },
+    {
+      "component": "featureList",
+      "coordinationScopes": {
+        "dataset": "A",
+        "obsType": "B",
+        "featureType": "B",
+        "obsColorEncoding": "B",
+        "featureSelection": "B"
+      },
+      "x": 0,
+      "y": 4,
+      "w": 3,
+      "h": 1
     },
     {
       "component": "obsSets",
@@ -409,16 +513,6 @@
       "y": 0,
       "w": 4,
       "h": 4
-    },
-    {
-      "component": "status",
-      "coordinationScopes": {
-        "dataset": "A"
-      },
-      "x": 0,
-      "y": 5,
-      "w": 3,
-      "h": 1
     },
     {
       "component": "clxptTabs",

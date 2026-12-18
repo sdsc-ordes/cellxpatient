@@ -9,6 +9,12 @@ datasets:
     data:
       obs_embedding_names: [UMAP]
       obs_embedding_paths: [tables/table/obsm/X_umap]
+      obs_metric_paths:
+        - tables/table/obs/cell_area
+        - tables/table/obs/nucleus_area
+        - tables/table/obs/nucleus_count
+        - tables/table/obs/transcript_counts
+        - tables/table/obs/genes_detected
       obs_seg_paths: [shapes/nucleus_boundaries, shapes/cell_boundaries]
       obs_set_names: [Clusters]
       obs_set_paths: [tables/table/obs/clusters]
@@ -25,7 +31,7 @@ views:
   description:
     datasets:
       - xenium_0OE1
-    grid_xywh: [0, 4, 3, 1]
+    grid_xywh: [0, 5, 3, 1]
     props:
       description: Example view of spatial data (Xenium 0OE1)
 
@@ -55,6 +61,12 @@ views:
       - xenium_0OE1
     grid_xywh: [0, 0, 3, 4]
 
+  # Picks column colouring Metric layer; replaces Status panel
+  metric_list:
+    datasets:
+      - xenium_0OE1
+    grid_xywh: [0, 4, 3, 1]
+
   obs_sets:
     datasets:
       - xenium_0OE1
@@ -71,11 +83,6 @@ views:
     datasets:
       - xenium_0OE1
     grid_xywh: [3, 0, 4, 4]
-
-  status:
-    datasets:
-      - xenium_0OE1
-    grid_xywh: [0, 5, 3, 1]
 
 
 coordination:
@@ -135,6 +142,20 @@ coordination:
             spatialChannelVisible: true
             spatialSegmentationFilled: false
             spatialSegmentationStrokeWidth: 3.75
+        # Cells coloured by QC column; off by default, as filled layer hides image
+        metric_channel:
+          values:
+            featureValueColormapRange: [0.0, 1.0]
+            legendVisible: true
+            obsHighlight: null
+            # Set every type other channels set, or metric takes their value
+            spatialChannelColor: [255,255,255]
+            spatialChannelOpacity: 1
+            spatialChannelVisible: false
+            spatialSegmentationFilled: true
+            spatialSegmentationStrokeWidth: 1
+            tooltipCrosshairsVisible: true
+            tooltipsVisible: true
         nucleus_channel:
           values:
             obsColorEncoding: spatialChannelColor

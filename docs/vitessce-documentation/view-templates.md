@@ -46,6 +46,15 @@ A `spatialdata_zarr` dataset of spots, such as a converted Visium sample, sets
 `data`. Its observations are then of type `spot` rather than `cell`, so the
 template's `obsType` values should say `spot` too.
 
+A `spatialdata_zarr` dataset with cell segmentations can also list numeric
+per-cell columns of its table in `obs_metric_paths`, such as
+`tables/table/obs/transcript_counts` for Xenium or `tables/table/obs/umi_counts`
+for Visium HD. The build then adds these columns as `metric` features, which a
+`metric_channel` (see Coordination) colours cells by, one at a time. A column of
+64-bit integers raises an error, as the viewer cannot load it: the converters
+write 32-bit ones. Spot datasets get no metric layer, as their spot layer has no
+channels.
+
 #### Views
 
 Defines which Vitessce views are displayed, which datasets they refer to, and
@@ -73,6 +82,11 @@ lists: the lists whose column or name contains "cell type" become its
 `rowHierarchies` (left out when the only one already comes first), and its
 `title` becomes "Spot Sets in Selection" for spots, or names the first set list
 (e.g. "Clusters in Selection") when no list holds cell types.
+
+`metric_list` is a second gene list that shows the columns of `obs_metric_paths`
+instead of genes: clicking one colours the metric layer by it. It needs a
+`metric_channel` for its dataset. The build links the two, so `metric_list`
+cannot be listed in the `views` of a coordination space.
 
 A view's position is either `grid_xywh` at the view level, shifted by each
 dataset's `grid_offset_xy`, or a `grid_xywh` per dataset under the view's
@@ -140,6 +154,18 @@ listed coordination types. When two spaces have a scope of the same type, the
 channel's own space wins. An inherited scope takes precedence over a value of
 the same type in the channel's own `values`.
 
+`segmentation_layer` can also have a `metric_channel`, for datasets that set
+`obs_metric_paths`; datasets without it get no metric layer. The build draws it
+on the cell polygons, below the cell layer so that cells keep their tooltip on
+hover. It also sets the channel's `obsType`, `featureType`, `obsColorEncoding`
+and `featureSelection` (the first listed column), and raises an error if the
+template sets any of them, directly or through `inherit`. The channel should not
+inherit the colour map range either, so that metric and gene colouring stay
+apart. Vitessce gives the first channel of
+the list some of its own initial values, under scope names that clash with those
+of the other channels, so the metric channel should set every coordination type
+that another channel sets.
+
 A spot dataset uses `spot_layer` instead of `segmentation_layer`, with its own
 `values`, `views` and the same `inherit` options as a channel. The build reads
 the spots' radius from the store and sets it as `spatialSpotRadius`, unless the
@@ -147,7 +173,9 @@ layer's `values` give one.
 
 The spatial example uses this to display the morphology image together with
 outlined cell boundaries, coloured like the other views (by cell set or by the
-selected genes), while the nucleus boundaries start hidden.
+selected genes), while the nucleus boundaries start hidden. The metric layer
+starts hidden too: switched on in the layer controller, it colours cells by the
+column picked in the metric list.
 
 #### Custom
 
@@ -174,9 +202,9 @@ except the dot plot, because clicking a dot writes its gene there. The cell
 boundaries inherit it too, which is why the template lists `aggregation` before
 `global`. The cell boundaries also set their own colour and visibility, as the
 nucleus boundaries do: a type one channel sets and the other lacks can otherwise
-take the first channel's value. Scopes B and C are the own values of the nucleus
-boundaries and of the image layer. The dot plot and the violin plot share one
-panel as tabs, each keeping its own scopes.
+take the first channel's value. Scopes B, C and E are the own values of the
+nucleus boundaries, of the image layer and of the metric layer. The dot plot and
+the violin plot share one panel as tabs, each keeping its own scopes.
 
 <table>
   <tr>
@@ -189,8 +217,8 @@ panel as tabs, each keeping its own scopes.
   </tr>
   <tr>
     <td>Rows 1-2</td>
-    <td rowspan="4">Layer controller (Scopes A, B, C, D)</td>
-    <td rowspan="4">Spatial view (Scope A for cell/gene; Scope B for nucleus layer; Scope C for image layer; Scope D)</td>
+    <td rowspan="4">Layer controller (Scopes A, B, C, D, E)</td>
+    <td rowspan="4">Spatial view (Scope A for cell/gene; Scope B for nucleus layer; Scope C for image layer; Scope D; Scope E for metric layer)</td>
     <td colspan="2" rowspan="4">Scatterplot UMAP (Scopes A, D)</td>
     <td>Gene List (Scopes A, D)</td>
   </tr>
@@ -200,12 +228,12 @@ panel as tabs, each keeping its own scopes.
   </tr>
   <tr>
     <td>Row 5</td>
-    <td>Description</td>
+    <td>Metric list (Scope E)</td>
     <td colspan="2" rowspan="2">Tab panel: Dot plot (Scope A) and Gene-linked Violin Plot (Scopes A, D)</td>
     <td colspan="2" rowspan="2">Cell type breakdown (Scope A)</td>
   </tr>
   <tr>
     <td>Row 6</td>
-    <td>Status</td>
+    <td>Description</td>
   </tr>
 </table>

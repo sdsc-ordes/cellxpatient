@@ -250,6 +250,9 @@ def test_prepare_visium_writes_spots_in_hires_frame(tmp_path: Path, data_dir: Pa
     table = ad.read_zarr(store / "tables" / "table")
     assert table.obs_names.tolist() == barcodes[:-1]
     assert table.obs["umi_counts"].dtype == "int32"
+    # Both genes counted in every spot
+    assert table.obs["genes_detected"].tolist() == [2] * (len(barcodes) - 1)
+    assert table.obs["genes_detected"].dtype == "int32"
     assert table.X.format == "csc"
     np.testing.assert_allclose(table.obsm[CENTROIDS_KEY], spot_xy[:-1] * 0.5)
     spots = gpd.read_parquet(store / "shapes" / "spots" / "shapes.parquet")

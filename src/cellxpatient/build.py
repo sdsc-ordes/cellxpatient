@@ -19,6 +19,7 @@ from vitessce.config import (
 
 from cellxpatient.datasets import (
     ANNDATA_DEFAULTS,
+    METRIC_TYPE,
     SPATIALDATA_DEFAULTS,
     get_dataset_data,
     prepare_datasets,
@@ -45,6 +46,8 @@ VIEW_MAPPING = {
     "obs_sets_sizes": cm.OBS_SET_SIZES,
     "description": cm.DESCRIPTION,
     "feature_list": cm.FEATURE_LIST,
+    # Second gene list showing metrics; build links it to metric layer
+    "metric_list": cm.FEATURE_LIST,
     "spatial": "spatialBeta",
     "layer_controller": "layerControllerBeta",
     "status": cm.STATUS,
@@ -64,6 +67,10 @@ DEFAULT_PROPS = {
 }
 
 MAX_VITESSCE_GRID_WIDTH = 12
+
+# Metric channel types build sets from obs_metric_paths: they must match its
+# file def, and metric list shares encoding and selection
+METRIC_LOCKED_TYPES = ("obsType", "featureType", "obsColorEncoding", "featureSelection")
 
 
 def load_template(
@@ -387,7 +394,8 @@ def add_segmentation_layer_coordination(
 ) -> None:
     layers = [
         {
-            "fileUid": channel.replace("_channel", ""),
+            # Metric layer reuses cells' file def: same element, so polygons load once
+            "fileUid": "cell" if channel == "metric_channel" else channel.replace("_channel", ""),
             "segmentationChannel": CL([
                 layers_data[channel]
             ]),
@@ -446,6 +454,37 @@ def resolve_layer_values(
     return {**values, **inherited}
 
 
+# Function to reject metric lists build could not link to metric layer
+def check_metric_lists(template: dict[str, Any]) -> None:
+    """
+    Raise when template's metric list cannot show metric layer's columns.
+
+    Build links metric list to metric layer's scopes, so its dataset needs
+    obs_metric_paths and metric_channel; coordination space listing it would
+    give it genes' obsType instead.
+
+    Parameters:
+    -----------
+    template: dict
+      Parsed YAML template.
+    """
+    spaces = template.get("coordination", {}).values()
+    for dataset in template["views"].get("metric_list", {}).get("datasets", []):
+        has_paths = template["datasets"][dataset].get("data", {}).get("obs_metric_paths")
+        has_channel = any(
+            dataset in space["datasets"]
+            and "metric_channel" in space.get("per_layer", {}).get("segmentation_layer", {})
+            for space in spaces
+        )
+        if not (has_paths and has_channel):
+            raise ValueError(
+                f"metric_list of {dataset} needs obs_metric_paths in dataset data " +
+                "and metric_channel in its segmentation_layer."
+            )
+    if any("metric_list" in space["views"] for space in spaces):
+        raise ValueError("metric_list cannot be listed in coordination views: build links it.")
+
+
 def add_coordination_space(  # noqa: PLR0913, PLR0917
     vc: VitessceConfig,
     coordination_space: dict[str, Any],
@@ -492,6 +531,41 @@ def add_coordination_space(  # noqa: PLR0913, PLR0917
                             {**earlier_scopes, **scopes}
                         ) for channel in ["cell_channel", "nucleus_channel"] if channel in layer_data
                     }
+                    metric_paths = template_datasets[dataset].get("data", {}).get("obs_metric_paths")
+                    if "metric_channel" in layer_data and metric_paths:
+                        metric_values = resolve_layer_values(layer_data["metric_channel"], scopes)
+                        # Must match metric file def and list, so only obs_metric_paths sets them
+                        locked = set(METRIC_LOCKED_TYPES) & metric_values.keys()
+                        if locked:
+                            raise ValueError(
+                                f"metric_channel cannot set {', '.join(sorted(locked))}: " +
+                                "list columns with obs_metric_paths in dataset data."
+                            )
+                        # Own scopes shared only with metric list, so picking metric leaves
+                        # gene colouring alone
+                        metric_encoding, metric_selection = vc.add_coordination(
+                            "obsColorEncoding", "featureSelection"
+                        )
+                        _ = metric_encoding.set_value("geneSelection")
+                        # Preselected so layer shows something as soon as it is switched on
+                        _ = metric_selection.set_value([metric_paths[0].split("/")[-1]])
+                        metric_list = views[dataset].get("metric_list")
+                        if metric_list:
+                            _ = vc.link_views(
+                                [metric_list], ["obsType", "featureType"], [METRIC_TYPE, METRIC_TYPE]
+                            )
+                            _ = metric_list.use_coordination(metric_encoding, metric_selection)
+                        # First, so below cells: filled layers above steal hover
+                        layers = {
+                            "metric_channel": {
+                                "obsType": METRIC_TYPE,
+                                "featureType": METRIC_TYPE,
+                                "obsColorEncoding": metric_encoding,
+                                "featureSelection": metric_selection,
+                                **metric_values,
+                            },
+                            **layers,
+                        }
                     add_segmentation_layer_coordination(vc, dataset_uid, views_to_link, layers)
                 if layer_name == "spot_layer":
                     # Spot sizes differ per store, so radius is read from data
@@ -525,6 +599,7 @@ def build_config(
     # Add views to vitessce config; tabs become plain views until nested back
     views, panels = split_tab_panels(template["views"])
     views = validate_views(views, list(datasets.keys()))
+    check_metric_lists(template)
 
     views_per_dataset = add_views(vc, datasets, vitessce_datasets, views)
 

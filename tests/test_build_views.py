@@ -24,6 +24,8 @@ SPATIAL_COMPONENTS = {
     "spatial": "spatialBeta",
     "layer_controller": "layerControllerBeta",
 }
+# Needs metric layer, so tested with it in test_build_datasets.py
+METRIC_VIEWS = {"metric_list"}
 
 
 
@@ -56,7 +58,7 @@ def get_dataset_name_per_view(
 
 
 def test_every_supported_view_is_tested() -> None:
-    assert set(VIEW_MAPPING) == set(ANNDATA_COMPONENTS) | set(SPATIAL_COMPONENTS)
+    assert set(VIEW_MAPPING) == set(ANNDATA_COMPONENTS) | set(SPATIAL_COMPONENTS) | METRIC_VIEWS
 
 
 @pytest.mark.parametrize(("view_name", "component"), ANNDATA_COMPONENTS.items())
