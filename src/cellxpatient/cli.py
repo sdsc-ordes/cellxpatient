@@ -48,7 +48,7 @@ def parse_args() -> argparse.Namespace:
     )
     _ = preprocess_command.add_argument(
         "--type",
-        choices=["anndata", "xenium", "visium"],
+        choices=["anndata", "xenium", "visium", "visium_hd"],
         required=True,
         help="Type of the input dataset.",
     )
@@ -57,7 +57,8 @@ def parse_args() -> argparse.Namespace:
         required=True,
         type=existing_path,
         help=("Input dataset (.h5ad or .zarr for anndata, output directory for xenium, "
-              "Space Ranger 'outs' directory or scanpy-style .h5ad for visium)."),
+              "Space Ranger 'outs' directory or scanpy-style .h5ad for visium, Space Ranger "
+              "'outs' directory with cell segmentation for visium_hd)."),
     )
     _ = preprocess_command.add_argument(
         "--output",
@@ -87,21 +88,36 @@ def parse_args() -> argparse.Namespace:
         help="For Xenium only: path to the clusters CSV, relative to the Xenium directory.",
     )
     _ = preprocess_command.add_argument(
+        "--image",
+        default=None,
+        type=existing_file,
+        help=("For Visium HD only, required: full-resolution H&E TIFF given to Space Ranger, "
+              "which keeps it outside its output."),
+    )
+    _ = preprocess_command.add_argument(
+        "--rotate",
+        default=0,
+        type=int,
+        choices=[0, 90, 180, 270],
+        help=("For Visium HD only: turn the sample clockwise by this many degrees, image and "
+              "outlines alike, since the viewer cannot rotate it."),
+    )
+    _ = preprocess_command.add_argument(
         "--annotations",
         default=None,
         type=existing_file,
-        help=("For Visium only: CSV of spot annotations, with a 'barcode' or 'cell_id' column. "
-              "Column pairs '<name>_1' and '<name>_2' become embeddings, every other column a "
-              "cell set list. Only the spots it lists are kept. Without it, a Space Ranger "
-              "directory gives Space Ranger's own UMAP and clusters."),
+        help=("For Visium and Visium HD: CSV of spot or cell annotations, with a 'barcode' or "
+              "'cell_id' column. Column pairs '<name>_1' and '<name>_2' become embeddings, every "
+              "other column a cell set list. Only the spots or cells it lists are kept. Without "
+              "it, a Space Ranger directory gives Space Ranger's own UMAP and clusters."),
     )
     _ = preprocess_command.add_argument(
         "--sample",
         default=None,
         type=str,
-        help=("For Visium only: sample name, and rows of the annotations CSV to use, by its "
-              "'sample' column. Required for a Space Ranger directory; defaults to the "
-              "library id of an .h5ad."),
+        help=("For Visium and Visium HD: sample name, and rows of the annotations CSV to use, "
+              "by its 'sample' column. Required for a Space Ranger directory, and with an "
+              "annotations CSV for Visium HD; defaults to the library id of an .h5ad."),
     )
     _ = preprocess_command.add_argument(
         "--overwrite",
@@ -180,6 +196,21 @@ def main():
                 source_path = Path(args.input),
                 output_path = args.output,
                 options = {
+                    "annotations_path": args.annotations,
+                    "sample": args.sample,
+                    "overwrite": args.overwrite
+                }
+            )
+
+        elif args.type == "visium_hd":
+            if args.image is None:
+                raise SystemExit("--image is required for visium_hd")
+            preprocess.prepare_visium_hd(
+                source_path = Path(args.input),
+                output_path = args.output,
+                options = {
+                    "image_path": Path(args.image),
+                    "rotate": args.rotate,
                     "annotations_path": args.annotations,
                     "sample": args.sample,
                     "overwrite": args.overwrite

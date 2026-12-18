@@ -1,0 +1,141 @@
+name: Visium HD Mouse Brain Example - Spatial Data
+description: Visualization of gene expression in spatial transcriptomics
+
+datasets:
+  visium_hd_mouse_brain:
+    dataset_path: visium_hd_mouse_brain.zarr
+    type: spatialdata_zarr
+
+    data:
+      image_path: images/he
+      obs_embedding_names: [UMAP]
+      obs_embedding_paths: [tables/table/obsm/X_umap]
+      obs_seg_paths: [shapes/nucleus_boundaries, shapes/cell_boundaries]
+      obs_set_names: [Clusters]
+      obs_set_paths: [tables/table/obs/clusters]
+
+
+
+views:
+  description:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [0, 4, 3, 1]
+    props:
+      description: >-
+        Example view of Visium HD data (10x Genomics public dataset
+        Visium_HD_3prime_Mouse_Brain), with Space Ranger's cell segmentation,
+        UMAP and clusters
+
+  dotplot:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [3, 4, 5, 2]
+    props:
+      title: Mean Expression by Cell Set
+
+  feature_list:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [10, 0, 2, 2]
+
+  layer_controller:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [0, 0, 3, 4]
+
+  obs_sets:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [10, 2, 2, 2]
+
+  scatterplot:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [7, 0, 3, 4]
+    props:
+      title: UMAP
+
+  spatial:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [3, 0, 4, 4]
+
+  status:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [0, 5, 3, 1]
+
+  violin:
+    datasets:
+      - visium_hd_mouse_brain
+    grid_xywh: [8, 4, 4, 2]
+
+
+coordination:
+  # Dot plot left out: dot click writes its gene into strategy for all linked
+  # views. Listed before global so cell channel can inherit it
+  aggregation:
+    datasets:
+    - visium_hd_mouse_brain
+
+    views:
+    - spatial
+    - layer_controller
+    - scatterplot
+    - obs_sets
+    - feature_list
+    - violin
+
+    values:
+      featureAggregationStrategy: mean
+
+  global:
+    datasets:
+    - visium_hd_mouse_brain
+
+    views:
+    - obs_sets
+    - scatterplot
+    - feature_list
+    - dotplot
+    - violin
+
+    values:
+      featureSelection: null
+      featureType: gene
+      featureValueColormapRange: [0.0, 1.0]
+      featureValueType: expression
+      obsColorEncoding: cellSetSelection
+      obsHighlight: null
+      obsSetColor: null
+      obsSetSelection: null
+      obsType: cell
+
+    per_layer:
+      image_layer:
+        values:
+          spatialChannelLabelsOrientation: horizontal
+        views:
+        - spatial
+        - layer_controller
+      segmentation_layer:
+        cell_channel:
+          inherit: true
+          # Set every type nucleus sets, or cell takes nucleus's value
+          values:
+            spatialChannelColor: [255,255,255]
+            spatialChannelVisible: true
+            spatialSegmentationFilled: false
+            spatialSegmentationStrokeWidth: 3.75
+        nucleus_channel:
+          values:
+            obsColorEncoding: spatialChannelColor
+            obsHighlight: null
+            obsType: nucleus
+            spatialChannelColor: [0,0,139]
+            spatialChannelVisible: false
+            spatialSegmentationFilled: true
+        views:
+        - spatial
+        - layer_controller
