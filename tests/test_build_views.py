@@ -144,7 +144,7 @@ def test_double_grid_reference_raises(
         "grid_xywh": [2, 3, 4, 5]}
     }
 
-    with pytest.raises(ValueError, match="'grid_xywh' cannot be specified twice"):
+    with pytest.raises(ValueError, match="View 'heatmap': 'grid_xywh' cannot be specified twice"):
         _ = build_config(template(views=views))
 
 

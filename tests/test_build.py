@@ -124,6 +124,14 @@ def test_nest_tab_panels_replaces_tabs_by_one_panel():
             },
             {"rowHierarchies": ["Cell Type", "Coarse"]},
         ),
+        # One cell type list after another list: rows would come from first
+        (
+            {
+                "obs_set_paths": ["obs/clusters", "obs/cell_type"],
+                "obs_set_names": ["Clusters", "Cell Type"],
+            },
+            {"rowHierarchies": ["Cell Type"]},
+        ),
         (
             {"obs_set_paths": ["obs/clusters"], "obs_set_names": ["Clusters"]},
             {"title": "Clusters in Selection"},

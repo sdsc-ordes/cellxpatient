@@ -47,7 +47,7 @@ views:
   <panel_name>:
     grid_xywh: [0, 2, 6, 2]
     tabs:
-      <view_type_2>:
+      <view_type_3>:
         label: <tab_label>
         datasets:
           - <dataset_id>
