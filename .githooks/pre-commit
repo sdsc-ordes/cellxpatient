@@ -22,8 +22,7 @@ fi
 # Use backward compatible syntax to store lines in array
 # (readarray not available in some bash version)
 FILES=()
-while IFS= read -r line
-do
+while IFS= read -r line; do
     FILES+=("$line")
 done < <(git diff --cached --name-only --diff-filter=ACMR)
 
@@ -37,3 +36,8 @@ just format --fail-on-change "${FILES[@]}" || {
     echo "Formatting changed files: review, 'git add' them, and commit again." >&2
     exit 1
 }
+
+if grep -qE '^(tools/nix/|pyproject\.toml$|uv\.lock$|tools/scripts/format\.sh$)' \
+    < <(printf '%s\n' "${FILES[@]}"); then
+    just check-tool-versions --quiet
+fi

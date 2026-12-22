@@ -1,0 +1,16 @@
+# Paths that formatters and linters skip: one glob per line, relative to the repo root.
+# Keep it at the repo root: prettier reads the patterns relative to this file's folder.
+# Single source of truth, read by:
+#   - tools/nix/treefmt-common.nix  (treefmt excludes, with Nix)
+#   - tools/scripts/shell-files.sh  (shfmt/shellcheck file list, without Nix)
+#   - tools/scripts/format.sh       (prettier --ignore-path, without Nix)
+# Use patterns that mean the same in all three: `dir/**` for "everything in dir".
+
+external/**
+
+# Data and generated files: not source code, and too large for prettier.
+# `**/data/**` misses top-level data/, as it needs folder before data/
+data/**
+**/data/**
+**/*.zarr/**
+**/package-lock.json

@@ -9,6 +9,7 @@ root_dir := `git rev-parse --show-toplevel`
 flake_dir := root_dir / "tools/nix"
 output_dir := root_dir / ".output"
 build_dir := output_dir / "build"
+frontend_dir := root_dir / "frontend"
 
 # Import just modules
 mod nix "./tools/just/nix.just"
@@ -24,16 +25,26 @@ default:
 setup *args:
     cd "{{root_dir}}" && ./tools/scripts/setup.sh
 
-# Format the project.
+# Format the project (arguments supported only in Nix environment).
 [group('general')]
 format *args:
     "{{root_dir}}/tools/scripts/setup-config-files.sh"
     "{{root_dir}}/tools/scripts/format.sh" "$@"
 
+# Lint the frontend and backend (always run with --fix, arguments supported only in Nix environment)
+[group('general')]
+lint *args:
+    "{{root_dir}}/tools/scripts/lint.sh" "$@"
+
 # Run tests.
 [group('general')]
 test *args:
     pytest "$@"
+
+# Check congruence between Nix and non-Nix tool versions
+[group('nix')]
+check-tool-versions *args:
+    "{{root_dir}}/tools/scripts/check-tool-versions.sh" "$@"
 
 # Enter the default Nix development shell and execute the *args.
 [group('nix')]

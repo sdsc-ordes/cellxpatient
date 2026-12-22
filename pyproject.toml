@@ -22,9 +22,13 @@ dependencies = [
 ]
 [dependency-groups]
 dev = [
-    "ruff",
     "httpx2",
     "pytest>=8.4.2"
+]
+style = [
+    "ruff==0.17.4",
+    "shellcheck-py==0.11.0.1",
+    "shfmt-py==4.2.0"
 ]
 
 [project.scripts]
