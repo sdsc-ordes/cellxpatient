@@ -130,21 +130,6 @@
           "spatialSpotRadius": {
             "init_A_obsSpots_0": "init_A_obsSpots_0"
           },
-          "spatialLayerOpacity": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "spatialLayerVisible": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "spatialSpotFilled": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "spatialSpotStrokeWidth": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
-          "tooltipsVisible": {
-            "init_A_obsSpots_0": "init_A_obsSpots_0"
-          },
           "featureAggregationStrategy": {
             "init_A_obsSpots_0": "A"
           },
@@ -171,6 +156,21 @@
           },
           "obsType": {
             "init_A_obsSpots_0": "A"
+          },
+          "spatialLayerOpacity": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialLayerVisible": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialSpotFilled": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "spatialSpotStrokeWidth": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
+          },
+          "tooltipsVisible": {
+            "init_A_obsSpots_0": "init_A_obsSpots_0"
           }
         }
       }
