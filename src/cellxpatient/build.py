@@ -51,6 +51,8 @@ VIEW_MAPPING = {
     "cell_type_counts": "clxptCellTypeCounts",
 }
 
+SPATIAL_ONLY_VIEWS = ["spatial", "layer_controller"]
+
 # Plugin view registered by frontend showing several views as tabs of one panel
 TABS_COMPONENT = "clxptTabs"
 
@@ -145,6 +147,34 @@ def validate_views(
 
         view["datasets"] = view_datasets
     return views
+
+
+def validate_coordination_space(
+    coord_space_name: str,
+    coord_space: dict[str,Any],
+    vitessce_views: dict[str, dict[str, VitessceConfigView]]
+) -> None:
+    # Referenced views per coordination space are expected to
+    # be mapped to Vitessce view per dataset
+    for coord_dataset in coord_space["datasets"]:
+        if coord_dataset not in vitessce_views:
+            raise ValueError(f"Dataset '{coord_dataset}' referenced in coordination space '{coord_space_name}' " +
+                f"has not been linked to any Vitessce views. Valid datasets are: {', '.join(vitessce_views)}")
+        for coord_view in coord_space["views"]:
+            if coord_view not in vitessce_views[coord_dataset]:
+                raise ValueError(f"View '{coord_view}' referenced in coordination space '{coord_space_name}' " +
+                    f"is not linked to dataset '{coord_dataset}'. Valid views are: {', '.join(vitessce_views[coord_dataset])}")
+
+        layers = coord_space.get("per_layer", {})
+        if layers:
+            for layer_name, layer in layers.items():
+                for layer_view in layer["views"]:
+                    if layer_view not in vitessce_views[coord_dataset]:
+                        raise ValueError(f"View '{layer_view}' referenced in layer '{layer_name}' section of coordination space '{coord_space_name}' " +
+                            f"is not linked to dataset '{coord_dataset}'. Valid views are: {', '.join(vitessce_views[coord_dataset])}")
+                    if layer_view not in SPATIAL_ONLY_VIEWS:
+                        raise ValueError("Only spatial views support per layer coordination space: " +
+                            f"view '{layer_view}' is not a spatial only view ({', '.join(SPATIAL_ONLY_VIEWS)}).")
 
 
 def add_view(
@@ -437,13 +467,17 @@ def resolve_layer_values(
     inherit_values = layer.get("inherit_values", {})
 
     if inherit_values:
+        conflict = set(inherit_values) & set(values)
+        if conflict:
+            raise ValueError(f"Cannot inherit coordination type {', '.join(conflict)}. " +
+                "This coordination type is already explictly specified.")
         inherited = {k: v for k, v in scopes.items() if k in inherit_values}
     elif inherit:
         inherited = scopes
     else:
         inherited = {}
 
-    return {**values, **inherited}
+    return {**inherited, **values}
 
 
 def add_coordination_space(  # noqa: PLR0913, PLR0917
@@ -532,6 +566,7 @@ def build_config(
     coordination_scopes: dict[str, dict[str, Any]] = {}
     earlier_scopes: dict[str, VitessceConfigCoordinationScope] = {}
     for space_name, coordination_space in template["coordination"].items():
+        validate_coordination_space(space_name, coordination_space, views_per_dataset)
         coordination_scopes[space_name] = add_coordination_space(
             vc, coordination_space, views_per_dataset, vitessce_datasets,
             earlier_scopes, datasets
