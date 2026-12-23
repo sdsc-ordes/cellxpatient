@@ -181,21 +181,6 @@
           }
         },
         "segmentationChannel": {
-          "spatialChannelColor": {
-            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
-          },
-          "spatialChannelVisible": {
-            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
-          },
-          "spatialSegmentationFilled": {
-            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
-            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
-          },
-          "spatialSegmentationStrokeWidth": {
-            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
-          },
           "featureAggregationStrategy": {
             "init_A_obsSegmentations_0": "A"
           },
@@ -228,6 +213,21 @@
           "obsType": {
             "init_A_obsSegmentations_0": "A",
             "init_A_obsSegmentations_1": "init_A_obsSegmentations_0"
+          },
+          "spatialChannelColor": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+          },
+          "spatialChannelVisible": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+          },
+          "spatialSegmentationFilled": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0",
+            "init_A_obsSegmentations_1": "init_A_obsSegmentations_1"
+          },
+          "spatialSegmentationStrokeWidth": {
+            "init_A_obsSegmentations_0": "init_A_obsSegmentations_0"
           }
         }
       }
