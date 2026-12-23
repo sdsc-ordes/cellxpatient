@@ -80,7 +80,7 @@ coordination:
         <channel_type>:
           inherit: true # link to all coordination scopes of parent space
           inherit_values: [<coord_type>] # or only these; takes precedence over inherit
-          values: # inherited scopes override same coord types here
+          values: # explicitly specified coord types here supersede inherited ones
             <coord_type>: <value>
         views:
           - <spatial_view_type>

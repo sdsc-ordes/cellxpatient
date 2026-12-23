@@ -137,8 +137,11 @@ and each channel its own `values`. A segmentation channel can also reuse the
 scopes of its space and of the spaces listed before it in the template:
 `inherit: true` links it to all of them, and `inherit_values: [...]` only to the
 listed coordination types. When two spaces have a scope of the same type, the
-channel's own space wins. An inherited scope takes precedence over a value of
-the same type in the channel's own `values`.
+channel's own space wins. With `inherit: true`, a value in the channel's own
+`values` takes precedence over an inherited scope of the same type. Listing a
+type in both `values` and `inherit_values` raises an error. The `views` of a
+layer can only be spatial views (`spatial` or `layer_controller`), and each must
+be linked to the space's datasets. Anything else raises an error.
 
 A spot dataset uses `spot_layer` instead of `segmentation_layer`, with its own
 `values`, `views` and the same `inherit` options as a channel. The build reads
